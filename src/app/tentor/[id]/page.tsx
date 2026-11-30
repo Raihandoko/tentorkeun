@@ -86,11 +86,11 @@ export default async function TutorDetailPage({ params }: { params: Promise<{ id
           <Card>
             <p className="eyebrow">Tarif & jenis sesi</p>
             <div className="mt-3 flex items-end justify-between">
-              <span className="font-display text-3xl font-semibold text-ink">{formatHarga(tutor.hargaPerSesi)}</span>
+              <span className="font-display text-3xl font-semibold text-ink">{formatHarga(tutor.hargaPerSesi * 1000)}</span>
               <span className="text-sm text-muted">/ 60 menit</span>
             </div>
             <p className="mt-1 text-xs text-muted">
-              Kisaran Rp{tutor.hargaMin.toLocaleString("id-ID")}–Rp{tutor.hargaMax.toLocaleString("id-ID")} ribu
+              Kisaran {formatHarga(tutor.hargaMin * 1000)}–{formatHarga(tutor.hargaMax * 1000)}
             </p>
             <div className="mt-4 flex gap-2">
               {tutor.sesiTersedia.map((s) => (

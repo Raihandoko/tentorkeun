@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Calendar, Loader2 } from "lucide-react";
 import { Alert, buttonClass, Textarea } from "@/components/ui";
+import { formatHarga } from "@/lib/format";
 
 type BookingFormProps = {
   tutorId: string;
@@ -42,7 +43,7 @@ export function BookingForm({ tutorId, tutorNama, tutorMapel, tutorJenjang, tuto
           sessionType,
           tanggal: new Date(tanggal).toISOString(),
           durasi: parseInt(durasi),
-          harga: tutorHarga * 1000,
+          harga: (tutorHarga * parseInt(durasi) / 60) * 1000,
           kebutuhan,
         }),
       });
@@ -168,7 +169,7 @@ export function BookingForm({ tutorId, tutorNama, tutorMapel, tutorJenjang, tuto
         <div className="flex items-center justify-between">
           <span className="text-sm text-muted">Estimasi biaya:</span>
           <span className="font-display text-xl font-semibold text-ink">
-            Rp{(tutorHarga * parseInt(durasi) / 60).toLocaleString("id-ID")}
+            {formatHarga((tutorHarga * parseInt(durasi) / 60) * 1000)}
           </span>
         </div>
         <p className="mt-1 text-xs text-muted">
