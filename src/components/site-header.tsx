@@ -4,6 +4,7 @@ import { SiteNav } from "@/components/site-nav";
 import { HeaderFrame } from "@/components/header-frame";
 import { auth } from "@/lib/auth";
 import { SignOutButton } from "./sign-out-button";
+import { unreadCount } from "@/lib/notify";
 
 export async function SiteHeader() {
   const session = await auth();
@@ -13,7 +14,7 @@ export async function SiteHeader() {
       <Link href="/" aria-label="TentorKeun, ke beranda">
         <Logo />
       </Link>
-      <SiteNav authed={Boolean(session)} signOut={<SignOutButton />} />
+      <SiteNav authed={Boolean(session)} unread={session ? unreadCount(session.user.id) : 0} signOut={<SignOutButton />} />
     </HeaderFrame>
   );
 }

@@ -3,6 +3,15 @@ import { redirect } from "next/navigation";
 import { Container } from "@/components/ui";
 import { db } from "@/lib/db";
 
+function list(v: unknown): string[] {
+  try {
+    const x = JSON.parse(String(v ?? "[]"));
+    return Array.isArray(x) ? x : [];
+  } catch {
+    return [];
+  }
+}
+
 export default async function StudentReportsPage() {
   const session = await auth();
   if (!session || session.user.role !== "student") redirect("/");
@@ -41,33 +50,33 @@ export default async function StudentReportsPage() {
                     <p className="text-sm text-muted">{r.ringkasan}</p>
                   </div>
 
-                  {JSON.parse(r.capaian).length > 0 && (
+                  {list(r.capaian).length > 0 && (
                     <div>
                       <p className="text-sm font-semibold text-ink mb-1">✅ Capaian</p>
                       <ul className="list-disc list-inside space-y-1">
-                        {JSON.parse(r.capaian).map((c: string, i: number) => (
+                        {list(r.capaian).map((c: string, i: number) => (
                           <li key={i} className="text-sm text-muted">{c}</li>
                         ))}
                       </ul>
                     </div>
                   )}
 
-                  {JSON.parse(r.perluPerhatian).length > 0 && (
+                  {list(r.perlu_perhatian).length > 0 && (
                     <div>
                       <p className="text-sm font-semibold text-ink mb-1">⚠️ Perlu Perhatian</p>
                       <ul className="list-disc list-inside space-y-1">
-                        {JSON.parse(r.perluPerhatian).map((p: string, i: number) => (
+                        {list(r.perlu_perhatian).map((p: string, i: number) => (
                           <li key={i} className="text-sm text-muted">{p}</li>
                         ))}
                       </ul>
                     </div>
                   )}
 
-                  {JSON.parse(r.rekomendasi).length > 0 && (
+                  {list(r.rekomendasi).length > 0 && (
                     <div>
                       <p className="text-sm font-semibold text-ink mb-1">💡 Rekomendasi</p>
                       <ul className="list-disc list-inside space-y-1">
-                        {JSON.parse(r.rekomendasi).map((rec: string, i: number) => (
+                        {list(r.rekomendasi).map((rec: string, i: number) => (
                           <li key={i} className="text-sm text-muted">{rec}</li>
                         ))}
                       </ul>

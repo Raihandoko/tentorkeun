@@ -5,7 +5,7 @@ import { HomeHero } from "@/components/home-hero";
 import { FlowSection, ProblemSteps, StatBand } from "@/components/home-sections";
 import { ClipWords, Inview, ScrollPanel, ScrollSlide } from "@/components/motion";
 import { Logo } from "@/components/logo";
-import { tutores } from "@/lib/data/tutors";
+import { getApprovedTutors } from "@/lib/tutors-db";
 
 const mapel = [
   { n: "Calistung", j: "TK sampai SD" },
@@ -64,10 +64,13 @@ const trust = [
   },
 ];
 
+export const dynamic = "force-dynamic";
+
 export default function Home() {
+  const tutores = getApprovedTutors();
   const total = tutores.length;
   const abk = tutores.filter((t) => t.sertifikasiABK).length;
-  const rating = tutores.reduce((a, t) => a + t.rating, 0) / total;
+  const rating = total ? tutores.reduce((a, t) => a + t.rating, 0) / total : 0;
 
   return (
     <>

@@ -18,6 +18,7 @@ export function ReviewForm({ tutorId, tutorNama, bookingId }: ReviewFormProps) {
   const [rating, setRating] = useState(5);
   const [hoverRating, setHoverRating] = useState(0);
   const [komentar, setKomentar] = useState("");
+  const [done, setDone] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -28,7 +29,7 @@ export function ReviewForm({ tutorId, tutorNama, bookingId }: ReviewFormProps) {
       const res = await fetch("/api/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tutorId, rating, komentar }),
+        body: JSON.stringify({ tutorId, bookingId, rating, komentar }),
       });
 
       const data = await res.json();
@@ -37,12 +38,16 @@ export function ReviewForm({ tutorId, tutorNama, bookingId }: ReviewFormProps) {
       router.refresh();
       setKomentar("");
       setRating(5);
-      alert("Terima kasih! Ulasan berhasil dikirim.");
+      setDone(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Terjadi kesalahan");
     } finally {
       setLoading(false);
     }
+  }
+
+  if (done) {
+    return <Alert tone="info">Terima kasih! Ulasan berhasil dikirim.</Alert>;
   }
 
   return (

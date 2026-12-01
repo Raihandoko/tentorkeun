@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/ui";
 import { db } from "@/lib/db";
+import Link from "next/link";
 
 export default async function TutorSessionsPage() {
   const session = await auth();
@@ -20,9 +21,10 @@ export default async function TutorSessionsPage() {
   }
 
   const sessions = db.prepare(`
-    SELECT s.*, u.name as student_name
+    SELECT s.*, u.name as student_name, r.id as report_id
     FROM sessions s
     LEFT JOIN users u ON s.student_id = u.id
+    LEFT JOIN reports r ON r.session_id = s.id
     WHERE s.tutor_id = ?
     ORDER BY s.tanggal DESC
   `).all(tutorProfile.id) as any[];
@@ -48,11 +50,12 @@ export default async function TutorSessionsPage() {
                     {s.catatan && (
                       <p className="text-sm text-muted mt-2">Catatan: {s.catatan.slice(0, 150)}{s.catatan.length > 150 ? "..." : ""}</p>
                     )}
-                    {s.report_id && (
-                      <div className="mt-3 pt-3 border-t border-line">
-                        <p className="text-xs font-semibold text-accent">✓ Laporan sudah dibuat</p>
-                      </div>
-                    )}
+                    <div className="mt-3 flex items-center gap-3 border-t border-line pt-3">
+                      {s.report_id && <p className="text-xs font-semibold text-accent">✓ Laporan sudah dibuat</p>}
+                      <Link href={`/lapor?sessionId=${s.id}`} className="text-xs font-semibold text-accent hover:underline">
+                        {s.report_id ? "Buat ulang laporan" : "Buat laporan"}
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </div>

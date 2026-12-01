@@ -43,7 +43,6 @@ export function BookingForm({ tutorId, tutorNama, tutorMapel, tutorJenjang, tuto
           sessionType,
           tanggal: new Date(tanggal).toISOString(),
           durasi: parseInt(durasi),
-          harga: (tutorHarga * parseInt(durasi) / 60) * 1000,
           kebutuhan,
         }),
       });
@@ -169,7 +168,7 @@ export function BookingForm({ tutorId, tutorNama, tutorMapel, tutorJenjang, tuto
         <div className="flex items-center justify-between">
           <span className="text-sm text-muted">Estimasi biaya:</span>
           <span className="font-display text-xl font-semibold text-ink">
-            {formatHarga((tutorHarga * parseInt(durasi) / 60) * 1000)}
+            {formatHarga(Math.round((tutorHarga * parseInt(durasi)) / 60))}
           </span>
         </div>
         <p className="mt-1 text-xs text-muted">

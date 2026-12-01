@@ -2,29 +2,50 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarDays, MapPin, Star, Users } from "lucide-react";
-import { tutores } from "@/lib/data/tutors";
+import { getApprovedTutor } from "@/lib/tutors-db";
 import { formatHarga } from "@/lib/format";
 import { Avatar } from "@/components/tutor-card";
 import { Badge, Card, Container } from "@/components/ui";
 import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { BookingForm } from "@/components/booking-form";
+import { ReviewForm } from "@/components/review-form";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const tutor = tutores.find((t) => t.id === id);
+  const tutor = getApprovedTutor(id);
   if (!tutor) return { title: "Tentor tidak ditemukan" };
   return { title: `${tutor.nama}, tentor ${tutor.mapel[0]}` };
 }
 
 export default async function TutorDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const tutor = tutores.find((t) => t.id === id);
+  const tutor = getApprovedTutor(id);
   if (!tutor) notFound();
+
+  const reviews = db
+    .prepare(
+      `SELECT r.id, r.rating, r.komentar, u.name AS nama FROM reviews r
+       JOIN users u ON r.student_id = u.id WHERE r.tutor_id = ? ORDER BY r.created_at DESC LIMIT 10`,
+    )
+    .all(tutor.id) as { id: string; rating: number; komentar: string; nama: string }[];
 
   const session = await auth();
   const isStudent = session?.user.role === "student";
+  let canReview = false;
+  let myRating: number | null = null;
+  if (isStudent && session) {
+    const done = db
+      .prepare("SELECT 1 FROM bookings WHERE tutor_id = ? AND student_id = ? AND status = 'completed' LIMIT 1")
+      .get(tutor.id, session.user.id);
+    const mine = db
+      .prepare("SELECT rating FROM reviews WHERE tutor_id = ? AND student_id = ?")
+      .get(tutor.id, session.user.id) as { rating: number } | undefined;
+    myRating = mine?.rating ?? null;
+    canReview = Boolean(done) && !mine;
+  }
 
   const teksPrefill = encodeURIComponent(
     `Saya sedang mencari tentor ${tutor.mapel[0]} untuk jenjang ${tutor.jenjang[0]}, seperti profil ${tutor.nama} yang ada di katalog TentorKeun.`,
@@ -80,17 +101,51 @@ export default async function TutorDetailPage({ params }: { params: Promise<{ id
               </>
             )}
           </Card>
+
+          {canReview && (
+            <Card className="mt-6">
+              <p className="eyebrow">Beri rating</p>
+              <p className="mt-2 text-sm text-muted">Kamu sudah belajar dengan {tutor.nama}. Bagikan pengalamanmu.</p>
+              <div className="mt-4">
+                <ReviewForm tutorId={tutor.id} tutorNama={tutor.nama} />
+              </div>
+            </Card>
+          )}
+          {myRating !== null && (
+            <p className="mt-6 text-sm text-muted">Ulasanmu sudah terkirim ({myRating}/5).</p>
+          )}
+
+          <Card className="mt-6">
+            <p className="eyebrow">Ulasan siswa</p>
+            {reviews.length === 0 ? (
+              <p className="mt-3 text-sm text-muted">Belum ada ulasan.</p>
+            ) : (
+              <ul className="mt-3 space-y-4">
+                {reviews.map((r) => (
+                  <li key={r.id} className="border-b border-line pb-3 last:border-0 last:pb-0">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+                      {r.nama.split(" ")[0]}
+                      <span className="inline-flex items-center gap-0.5 text-xs font-normal text-muted">
+                        <Star size={12} aria-hidden /> {r.rating}/5
+                      </span>
+                    </p>
+                    {r.komentar ? <p className="mt-1 text-sm text-ink">{r.komentar}</p> : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
         </div>
 
         <aside className="h-fit lg:sticky lg:top-24">
           <Card>
             <p className="eyebrow">Tarif & jenis sesi</p>
             <div className="mt-3 flex items-end justify-between">
-              <span className="font-display text-3xl font-semibold text-ink">{formatHarga(tutor.hargaPerSesi * 1000)}</span>
+              <span className="font-display text-3xl font-semibold text-ink">{formatHarga(tutor.hargaPerSesi)}</span>
               <span className="text-sm text-muted">/ 60 menit</span>
             </div>
             <p className="mt-1 text-xs text-muted">
-              Kisaran {formatHarga(tutor.hargaMin * 1000)}–{formatHarga(tutor.hargaMax * 1000)}
+              Kisaran {formatHarga(tutor.hargaMin)}–{formatHarga(tutor.hargaMax)}
             </p>
             <div className="mt-4 flex gap-2">
               {tutor.sesiTersedia.map((s) => (

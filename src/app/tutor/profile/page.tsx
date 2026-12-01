@@ -2,14 +2,26 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/ui";
 import { db } from "@/lib/db";
+import { TutorProfileForm } from "@/components/tutor-profile-form";
+
+export const dynamic = "force-dynamic";
+
+function list(v: unknown): string[] {
+  try {
+    const x = JSON.parse(String(v ?? "[]"));
+    return Array.isArray(x) ? x : [];
+  } catch {
+    return [];
+  }
+}
 
 export default async function TutorProfilePage() {
   const session = await auth();
   if (!session || session.user.role !== "tutor") redirect("/");
 
-  const tutorProfile = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as any;
-
-  if (!tutorProfile) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const t = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as any;
+  if (!t) {
     return (
       <section className="py-12">
         <Container>
@@ -19,111 +31,35 @@ export default async function TutorProfilePage() {
     );
   }
 
-  const mapel = JSON.parse(tutorProfile.mapel);
-  const jenjang = JSON.parse(tutorProfile.jenjang);
-  const keahlian = JSON.parse(tutorProfile.keahlian);
-  const jadwal = JSON.parse(tutorProfile.jadwal);
+  const statusLabel =
+    t.status === "approved" ? "Disetujui, tampil di katalog" :
+    t.status === "rejected" ? "Ditolak, perbarui profil lalu simpan untuk diajukan ulang" :
+    "Menunggu persetujuan admin";
 
   return (
     <section className="py-12">
       <Container>
         <h1 className="font-display text-3xl font-semibold text-ink mb-2">Profil Saya</h1>
-        <p className="text-muted mb-8">Informasi tentor Anda</p>
-
-        <div className="max-w-3xl space-y-6">
-          <div className="bg-card border border-line rounded-xl p-6">
-            <h2 className="font-semibold text-xl text-ink mb-4">Informasi Dasar</h2>
-            <dl className="space-y-3">
-              <div>
-                <dt className="text-sm font-semibold text-ink">Nama</dt>
-                <dd className="text-sm text-muted">{tutorProfile.nama}</dd>
-              </div>
-              <div>
-                <dt className="text-sm font-semibold text-ink">Gelar</dt>
-                <dd className="text-sm text-muted">{tutorProfile.gelar}</dd>
-              </div>
-              <div>
-                <dt className="text-sm font-semibold text-ink">Kota</dt>
-                <dd className="text-sm text-muted">{tutorProfile.kota}</dd>
-              </div>
-              <div>
-                <dt className="text-sm font-semibold text-ink">Bio</dt>
-                <dd className="text-sm text-muted">{tutorProfile.bio}</dd>
-              </div>
-              <div>
-                <dt className="text-sm font-semibold text-ink">Status</dt>
-                <dd className="text-sm">
-                  <span className={`px-2 py-1 rounded text-xs font-semibold ${
-                    tutorProfile.status === "approved" ? "bg-lulus-soft text-lulus" :
-                    tutorProfile.status === "rejected" ? "bg-koreksi-soft text-koreksi" :
-                    "bg-peringatan-soft text-peringatan"
-                  }`}>
-                    {tutorProfile.status}
-                  </span>
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="bg-card border border-line rounded-xl p-6">
-            <h2 className="font-semibold text-xl text-ink mb-4">Pengajaran</h2>
-            <dl className="space-y-3">
-              <div>
-                <dt className="text-sm font-semibold text-ink">Mata Pelajaran</dt>
-                <dd className="text-sm text-muted">{mapel.join(", ")}</dd>
-              </div>
-              <div>
-                <dt className="text-sm font-semibold text-ink">Jenjang</dt>
-                <dd className="text-sm text-muted">{jenjang.join(", ")}</dd>
-              </div>
-              <div>
-                <dt className="text-sm font-semibold text-ink">Keahlian</dt>
-                <dd className="text-sm text-muted">{keahlian.join(", ")}</dd>
-              </div>
-              <div>
-                <dt className="text-sm font-semibold text-ink">Pengalaman</dt>
-                <dd className="text-sm text-muted">{tutorProfile.pengalaman_tahun} tahun</dd>
-              </div>
-              <div>
-                <dt className="text-sm font-semibold text-ink">Sertifikasi ABK</dt>
-                <dd className="text-sm text-muted">{tutorProfile.sertifikasi_abk ? "Ya" : "Tidak"}</dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="bg-card border border-line rounded-xl p-6">
-            <h2 className="font-semibold text-xl text-ink mb-4">Tarif & Jadwal</h2>
-            <dl className="space-y-3">
-              <div>
-                <dt className="text-sm font-semibold text-ink">Harga per Sesi</dt>
-                <dd className="text-sm text-muted">Rp {new Intl.NumberFormat("id-ID").format(tutorProfile.harga_per_sesi)}</dd>
-              </div>
-              <div>
-                <dt className="text-sm font-semibold text-ink">Range Harga</dt>
-                <dd className="text-sm text-muted">
-                  Rp {new Intl.NumberFormat("id-ID").format(tutorProfile.harga_min)} - Rp {new Intl.NumberFormat("id-ID").format(tutorProfile.harga_max)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-sm font-semibold text-ink">Jadwal Tersedia</dt>
-                <dd className="text-sm text-muted">{jadwal.join(", ")}</dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="bg-card border border-line rounded-xl p-6">
-            <h2 className="font-semibold text-xl text-ink mb-4">Rating & Ulasan</h2>
-            <dl className="space-y-3">
-              <div>
-                <dt className="text-sm font-semibold text-ink">Rating</dt>
-                <dd className="text-sm text-muted">{tutorProfile.rating} / 5.0</dd>
-              </div>
-              <div>
-                <dt className="text-sm font-semibold text-ink">Jumlah Ulasan</dt>
-                <dd className="text-sm text-muted">{tutorProfile.ulasan_count} ulasan</dd>
-              </div>
-            </dl>
-          </div>
+        <p className="text-muted mb-2">{t.nama}</p>
+        <p className="mb-8 text-sm">
+          <span className={`px-2 py-1 rounded text-xs font-semibold ${
+            t.status === "approved" ? "bg-lulus-soft text-lulus" :
+            t.status === "rejected" ? "bg-koreksi-soft text-koreksi" :
+            "bg-peringatan-soft text-peringatan"
+          }`}>{statusLabel}</span>
+          <span className="ml-3 text-muted">Rating {t.rating} / 5 · {t.ulasan_count} ulasan</span>
+        </p>
+        <div className="max-w-3xl">
+          <TutorProfileForm
+            initial={{
+              gelar: t.gelar ?? "", gender: t.gender ?? "P", kota: t.kota ?? "", bio: t.bio ?? "",
+              mapel: list(t.mapel), jenjang: list(t.jenjang), hargaPerSesi: t.harga_per_sesi ?? 0,
+              hargaMin: t.harga_min ?? 0, hargaMax: t.harga_max ?? 0, sesiTersedia: list(t.sesi_tersedia),
+              pengalamanTahun: t.pengalaman_tahun ?? 0, sertifikasiABK: t.sertifikasi_abk === 1,
+              kondisiKhusus: list(t.kondisi_khusus), jadwal: list(t.jadwal), keahlian: list(t.keahlian),
+              cvUrl: t.cv_url ?? "", portofolioUrl: t.portofolio_url ?? "",
+            }}
+          />
         </div>
       </Container>
     </section>

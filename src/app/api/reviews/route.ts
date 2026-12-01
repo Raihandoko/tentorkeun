@@ -15,12 +15,30 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Data tidak valid" }, { status: 400 });
     }
 
+    if (session.user.role !== "student") {
+      return NextResponse.json({ error: "Hanya siswa yang dapat memberi ulasan" }, { status: 403 });
+    }
+    const stars = Number(rating);
+    if (!Number.isInteger(stars)) {
+      return NextResponse.json({ error: "Rating tidak valid" }, { status: 400 });
+    }
+    const done = db
+      .prepare("SELECT 1 FROM bookings WHERE tutor_id = ? AND student_id = ? AND status = 'completed' LIMIT 1")
+      .get(tutorId, session.user.id);
+    if (!done) {
+      return NextResponse.json({ error: "Ulasan hanya bisa diberikan setelah sesi selesai" }, { status: 403 });
+    }
+    const dup = db.prepare("SELECT 1 FROM reviews WHERE tutor_id = ? AND student_id = ?").get(tutorId, session.user.id);
+    if (dup) {
+      return NextResponse.json({ error: "Kamu sudah memberi ulasan untuk tentor ini" }, { status: 409 });
+    }
+
     const reviewId = `r${Date.now()}`;
     
     db.prepare(`
       INSERT INTO reviews (id, tutor_id, student_id, rating, komentar, created_at)
       VALUES (?, ?, ?, ?, ?, ?)
-    `).run(reviewId, tutorId, session.user.id, parseInt(rating), komentar || "", new Date().toISOString());
+    `).run(reviewId, tutorId, session.user.id, stars, String(komentar || "").slice(0, 1000), new Date().toISOString());
 
     const reviews = db.prepare("SELECT * FROM reviews WHERE tutor_id = ?").all(tutorId) as any[];
     const avgRating = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;

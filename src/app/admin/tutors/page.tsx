@@ -64,7 +64,7 @@ export default async function AdminTutorsPage() {
                       <p className="text-sm text-muted">{t.gelar} • {t.kota}</p>
                     </div>
                     <div className="text-right text-sm">
-                      <p className="text-muted">Rating: {t.rating} ({t.ulasanCount} ulasan)</p>
+                      <p className="text-muted">Rating: {t.rating} ({t.ulasan_count} ulasan)</p>
                     </div>
                   </div>
                 </div>

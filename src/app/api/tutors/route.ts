@@ -42,7 +42,7 @@ export async function GET(req: Request) {
         if (mapel && !t.mapel.some((m: string) => m.toLowerCase().includes(mapel.toLowerCase()))) return false;
         if (jenjang && !t.jenjang.includes(jenjang)) return false;
         if (kota && !t.kota.toLowerCase().includes(kota.toLowerCase())) return false;
-        if (maxHarga && t.hargaPerSesi > Number(maxHarga)) return false;
+        if (maxHarga && t.hargaPerSesi > Number(maxHarga) * 1000) return false;
         if (abk && !t.sertifikasiABK) return false;
         if (sesi && !t.sesiTersedia.includes(sesi)) return false;
         return true;
