@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { notify } from "@/lib/notify";
 import { NextResponse } from "next/server";
+import type { Row } from "@/lib/types";
 
 export async function POST(
   req: Request,
@@ -15,12 +16,12 @@ export async function POST(
 
   const { id } = await params;
 
-  const t = db.prepare("SELECT * FROM tutors WHERE id = ?").get(id) as any;
-  if (!t) return NextResponse.json({ error: "Tentor tidak ditemukan" }, { status: 404 });
+  const t = db.prepare("SELECT * FROM tutors WHERE id = ?").get(id) as Row;
+  if (!t) redirect("/admin/tutors?error=" + encodeURIComponent("Tentor tidak ditemukan."));
   let mapel: unknown[] = [];
   try { mapel = JSON.parse(t.mapel); } catch { /* kosong */ }
   if (!t.gelar || !t.kota || mapel.length === 0 || !(t.harga_per_sesi > 0)) {
-    return NextResponse.json({ error: "Profil tentor belum lengkap (gelar, kota, mapel, tarif)." }, { status: 409 });
+    redirect("/admin/tutors?error=" + encodeURIComponent(`Profil ${t.nama ?? "tentor"} belum lengkap (gelar, kota, mapel, tarif). Minta tentor melengkapinya dulu.`));
   }
 
   db.prepare("UPDATE tutors SET status = ? WHERE id = ?").run("approved", id);

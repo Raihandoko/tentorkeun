@@ -33,3 +33,7 @@ export interface Tutor {
   jadwal: string[];
   keahlian: string[];
 }
+
+/** Baris mentah dari SQLite (better-sqlite3 mengembalikan unknown). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Row = Record<string, any>;

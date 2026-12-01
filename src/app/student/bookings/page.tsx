@@ -8,6 +8,7 @@ import Link from "next/link";
 import { ReviewForm } from "@/components/review-form";
 import { BookingActions } from "@/components/booking-actions";
 import { PaymentProofForm } from "@/components/payment-proof-form";
+import type { Row } from "@/lib/types";
 
 export default async function StudentBookingsPage() {
   const session = await auth();
@@ -28,7 +29,7 @@ export default async function StudentBookingsPage() {
     LEFT JOIN payments p ON b.id = p.booking_id
     WHERE b.student_id = ?
     ORDER BY b.created_at DESC
-  `).all(session.user.id) as any[];
+  `).all(session.user.id) as Row[];
 
   return (
     <section className="py-12">

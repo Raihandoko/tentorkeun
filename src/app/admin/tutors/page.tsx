@@ -2,12 +2,18 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/ui";
 import { db } from "@/lib/db";
+import type { Row } from "@/lib/types";
 
-export default async function AdminTutorsPage() {
+export default async function AdminTutorsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
   const session = await auth();
   if (!session || session.user.role !== "admin") redirect("/");
 
-  const tutors = db.prepare("SELECT * FROM tutors ORDER BY created_at DESC").all() as any[];
+  const tutors = db.prepare("SELECT * FROM tutors ORDER BY created_at DESC").all() as Row[];
 
   const pending = tutors.filter((t) => t.status === "pending");
   const approved = tutors.filter((t) => t.status === "approved");
@@ -18,6 +24,13 @@ export default async function AdminTutorsPage() {
       <Container>
         <h1 className="font-display text-3xl font-semibold text-ink mb-2">Kelola Tentor</h1>
         <p className="text-muted mb-8">Verifikasi & approve tentor baru</p>
+
+        {error && (
+          <div role="alert" className="mb-6 rounded-xl border border-line bg-card p-4 text-sm text-ink">
+            <strong className="font-semibold">Tidak bisa diproses: </strong>
+            {error.slice(0, 200)}
+          </div>
+        )}
 
         <div className="space-y-8">
           <div>

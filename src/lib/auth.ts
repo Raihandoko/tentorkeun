@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import * as bcrypt from "bcrypt";
 import { db } from "@/lib/db";
+import type { Row } from "@/lib/types";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
@@ -13,7 +14,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
 
-        const user = db.prepare("SELECT * FROM users WHERE email = ?").get(credentials.email as string) as any;
+        const user = db.prepare("SELECT * FROM users WHERE email = ?").get(credentials.email as string) as Row;
 
         if (!user) return null;
 

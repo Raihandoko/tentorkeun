@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { findOverlap } from "@/lib/booking-conflict";
 import { notify, tutorUserId } from "@/lib/notify";
+import type { Row } from "@/lib/types";
 
 export async function POST(req: Request) {
   try {
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
 
     // Tentor harus ada dan sudah disetujui; harga dihitung di server dari data tentor,
     // bukan dari nilai kiriman klien.
-    const tutor = db.prepare("SELECT * FROM tutors WHERE id = ? AND status = ?").get(tutorId, "approved") as any;
+    const tutor = db.prepare("SELECT * FROM tutors WHERE id = ? AND status = ?").get(tutorId, "approved") as Row;
     if (!tutor) {
       return NextResponse.json({ error: "Tentor tidak tersedia" }, { status: 404 });
     }
@@ -47,25 +48,25 @@ export async function POST(req: Request) {
     const paymentId = `p${Date.now()}`;
 
     db.transaction(() => {
-    db.prepare(`
+      db.prepare(`
       INSERT INTO bookings (id, student_id, tutor_id, mapel, jenjang, session_type, tanggal, durasi, harga, kebutuhan, status, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
-      bookingId,
-      session.user.id,
-      tutorId,
-      mapel,
-      jenjang,
-      sessionType || "online",
-      jadwal.toISOString(),
-      durasiMenit,
-      harga,
-      kebutuhan || "",
-      "pending",
-      new Date().toISOString()
-    );
+        bookingId,
+        session.user.id,
+        tutorId,
+        mapel,
+        jenjang,
+        sessionType || "online",
+        jadwal.toISOString(),
+        durasiMenit,
+        harga,
+        kebutuhan || "",
+        "pending",
+        new Date().toISOString()
+      );
 
-    db.prepare(`
+      db.prepare(`
       INSERT INTO payments (id, booking_id, amount, method, status, created_at)
       VALUES (?, ?, ?, ?, ?, ?)
     `).run(paymentId, bookingId, harga, "transfer", "pending", new Date().toISOString());
@@ -82,7 +83,7 @@ export async function POST(req: Request) {
   }
 }
 
-export async function GET(req: Request) {
+export async function GET() {
   try {
     const session = await auth();
     if (!session) {
@@ -104,7 +105,7 @@ export async function GET(req: Request) {
         ORDER BY b.created_at DESC
       `).all(session.user.id);
     } else if (session.user.role === "tutor") {
-      const tutor = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as any;
+      const tutor = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as Row;
       if (tutor) {
         bookings = db.prepare(`
           SELECT b.*, 

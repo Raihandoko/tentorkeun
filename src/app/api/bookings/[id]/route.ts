@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { findOverlap } from "@/lib/booking-conflict";
 import { notify, notifyAdmins, tutorUserId } from "@/lib/notify";
+import type { Row } from "@/lib/types";
 
 type Action = "confirm" | "cancel";
 
@@ -35,7 +36,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Aksi tidak valid" }, { status: 400 });
     }
 
-    const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(id) as any;
+    const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(id) as Row;
     if (!booking) {
       return NextResponse.json({ error: "Booking tidak ditemukan" }, { status: 404 });
     }
@@ -43,7 +44,7 @@ export async function PATCH(
     const { role, id: userId } = session.user;
 
     if (role === "tutor") {
-      const tutor = db.prepare("SELECT id FROM tutors WHERE user_id = ?").get(userId) as any;
+      const tutor = db.prepare("SELECT id FROM tutors WHERE user_id = ?").get(userId) as Row;
       if (!tutor || tutor.id !== booking.tutor_id) {
         return NextResponse.json({ error: "Booking tidak ditemukan" }, { status: 404 });
       }

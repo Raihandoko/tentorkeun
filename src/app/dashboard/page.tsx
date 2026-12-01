@@ -4,6 +4,7 @@ import { Container } from "@/components/ui";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { expireStaleBookings } from "@/lib/maintenance";
+import type { Row } from "@/lib/types";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -12,22 +13,22 @@ export default async function DashboardPage() {
   const { user } = session;
   expireStaleBookings();
 
-  let stats: any = {};
+  let stats: Row = {};
   
   if (user.role === "admin") {
-    const tutorsPending = db.prepare("SELECT COUNT(*) as count FROM tutors WHERE status = ?").get("pending") as any;
-    const totalBookings = db.prepare("SELECT COUNT(*) as count FROM bookings").get() as any;
-    const totalUsers = db.prepare("SELECT COUNT(*) as count FROM users").get() as any;
+    const tutorsPending = db.prepare("SELECT COUNT(*) as count FROM tutors WHERE status = ?").get("pending") as Row;
+    const totalBookings = db.prepare("SELECT COUNT(*) as count FROM bookings").get() as Row;
+    const totalUsers = db.prepare("SELECT COUNT(*) as count FROM users").get() as Row;
     stats = { tutorsPending: tutorsPending.count, totalBookings: totalBookings.count, totalUsers: totalUsers.count };
   } else if (user.role === "student") {
-    const myBookings = db.prepare("SELECT COUNT(*) as count FROM bookings WHERE student_id = ?").get(user.id) as any;
-    const completedSessions = db.prepare("SELECT COUNT(*) as count FROM sessions WHERE student_id = ?").get(user.id) as any;
+    const myBookings = db.prepare("SELECT COUNT(*) as count FROM bookings WHERE student_id = ?").get(user.id) as Row;
+    const completedSessions = db.prepare("SELECT COUNT(*) as count FROM sessions WHERE student_id = ?").get(user.id) as Row;
     stats = { myBookings: myBookings.count, completedSessions: completedSessions.count };
   } else if (user.role === "tutor") {
-    const tutorProfile = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(user.id) as any;
+    const tutorProfile = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(user.id) as Row;
     if (tutorProfile) {
-      const myBookings = db.prepare("SELECT COUNT(*) as count FROM bookings WHERE tutor_id = ?").get(tutorProfile.id) as any;
-      const mySessions = db.prepare("SELECT COUNT(*) as count FROM sessions WHERE tutor_id = ?").get(tutorProfile.id) as any;
+      const myBookings = db.prepare("SELECT COUNT(*) as count FROM bookings WHERE tutor_id = ?").get(tutorProfile.id) as Row;
+      const mySessions = db.prepare("SELECT COUNT(*) as count FROM sessions WHERE tutor_id = ?").get(tutorProfile.id) as Row;
       stats = { myBookings: myBookings.count, mySessions: mySessions.count, status: tutorProfile.status };
     }
   }

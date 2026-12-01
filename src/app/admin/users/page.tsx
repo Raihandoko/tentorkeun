@@ -2,12 +2,13 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/ui";
 import { db } from "@/lib/db";
+import type { Row } from "@/lib/types";
 
 export default async function AdminUsersPage() {
   const session = await auth();
   if (!session || session.user.role !== "admin") redirect("/");
 
-  const users = db.prepare("SELECT * FROM users ORDER BY created_at DESC").all() as any[];
+  const users = db.prepare("SELECT * FROM users ORDER BY created_at DESC").all() as Row[];
 
   const students = users.filter((u) => u.role === "student");
   const tutors = users.filter((u) => u.role === "tutor");

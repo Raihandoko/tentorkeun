@@ -393,7 +393,7 @@ export function mockMatch(input: string, catalog: Tutor[]): {
   const layak = results.filter((r) => r.skor >= 45);
   const ringkasan =
     `Dari katalog ${catalog.length} tentor terverifikasi, saya pilihkan ` +
-    `${Math.min(layak.length, 5)} tentor yang paling cocok dengan permintaan Anda` +
+    `${Math.min(results.length, 6)} tentor yang paling cocok dengan permintaan Anda` +
     (p.abk.dibutuhkan ? ", disaring khusus untuk kebutuhan ABK" : "") +
     `. ${layak.length === 0 ? "Bisa perluas permintaan untuk hasil lebih banyak." : "Urutan diprioritaskan dari yang paling cocok."}`;
 
@@ -411,11 +411,12 @@ function hash(str: string): number {
 }
 
 function pick<T>(arr: T[], seed: number, n: number): T[] {
+  const sisa = [...arr];
   const out: T[] = [];
   let s = seed;
-  for (let i = 0; i < n; i++) {
+  while (out.length < n && sisa.length > 0) {
     s = (s * 1103515245 + 12345) % 2147483648;
-    out.push(arr[s % arr.length]);
+    out.push(sisa.splice(s % sisa.length, 1)[0]);
   }
   return out;
 }
@@ -471,7 +472,7 @@ export function mockVerify(cv: string): Record<string, unknown> {
         ? "Layak diverifikasi lanjutan; mintakan dokumen sertifikat & referensi."
         : "Perlu dokumen pelengkap (sertifikat, portofolio, referensi) sebelum verifikasi lisan.";
 
-  const ringkasan = `CV menunjukkan latar belakang ${degree ? `pendidikan ${degree}` : "pendidikan yang tercantum"}${universitas.length ? ` (${universitas.slice(0, 2).join(", ")})` : ""}, pengalaman ${tahunPengalaman.length ? tahunPengalaman.map((x) => x.trim()).join("; ") : "yang belum terdokumentasi jelas"}, dengan fokus bidang ${mapelDetected.slice(0, 3).join(", ") || "yang belum dinyatakan"}. Total skor kelayakan awal ${skorFinal}/100.`;
+  const ringkasan = `CV menunjukkan latar belakang ${degree ? `pendidikan ${degree}` : "pendidikan yang tercantum"}${universitas.length ? ` (${universitas.slice(0, 2).join(", ")})` : ""}, pengalaman ${tahunPengalaman.length ? tahunPengalaman.slice(0, 3).map((x) => { const y = x.trim(); return y.length > 140 ? y.slice(0, 140) + "…" : y; }).join("; ") : "yang belum terdokumentasi jelas"}, dengan fokus bidang ${mapelDetected.slice(0, 3).join(", ") || "yang belum dinyatakan"}. Total skor kelayakan awal ${skorFinal}/100.`;
 
   return {
     ringkasan,
@@ -485,7 +486,7 @@ export function mockVerify(cv: string): Record<string, unknown> {
         "Minta tentor menyiapkan demo mengajar 10 menit untuk 1 topik.",
         "Cek nomor sertifikasi ke lembaga penerbit jika memungkinkan.",
         "Jadwalkan sesi uji coba berbayar sebelum dikontrak tetap.",
-        "Catat pengalaman mengasuh/kunjungan lama sebagai bahan wawancara.",
+        "Minta tentor menceritakan satu pengalaman menangani siswa yang kesulitan belajar.",
         "Minta 1–2 kontak referensi dari siswa/orang tua terdahulu.",
       ],
       h,
@@ -517,14 +518,14 @@ export function mockReport(args: {
   const capaian = (
     positif.length
       ? [
-          `Menyelesaikan latihan ${args.mapel} dengan peningkatan ketepatan.`,
-          `Menunjukkan pemahaman pada ${positif.slice(0, 2).join(" dan ")}.`,
-          "Bertanya lebih aktif apabila menemukan bagian yang belum jelas.",
-        ]
+        `Menyelesaikan latihan ${args.mapel} dengan peningkatan ketepatan.`,
+        `Menunjukkan pemahaman pada ${positif.slice(0, 2).join(" dan ")}.`,
+        "Bertanya lebih aktif apabila menemukan bagian yang belum jelas.",
+      ]
       : [
-          "Mengikuti seluruh alur sesi sampai selesai.",
-          "Mampu mencatat poin penting materi yang dibahas.",
-        ]
+        "Mengikuti seluruh alur sesi sampai selesai.",
+        "Mampu mencatat poin penting materi yang dibahas.",
+      ]
   );
 
   const perlu = hambatan.length
@@ -705,7 +706,7 @@ export function mockSimplify(text: string, mode: string): Record<string, unknown
     const out: string[] = [];
     let cur = "";
     for (const p of parts) {
-      if ((cur + " " + p).length > 90) {
+      if (cur && (cur + " " + p).length > 90) {
         out.push(cur);
         cur = p;
       } else {
@@ -716,7 +717,7 @@ export function mockSimplify(text: string, mode: string): Record<string, unknown
     return out;
   };
 
-  const pendek = kalimat.flatMap(pecah);
+  const pendek = kalimat.flatMap(pecah).map((s) => s.trim()).filter(Boolean);
 
   let teks: string;
   let catatan = "";

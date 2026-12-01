@@ -5,12 +5,13 @@ import { db } from "@/lib/db";
 import { expireStaleBookings } from "@/lib/maintenance";
 import Link from "next/link";
 import { BookingActions } from "@/components/booking-actions";
+import type { Row } from "@/lib/types";
 
 export default async function TutorBookingsPage() {
   const session = await auth();
   if (!session || session.user.role !== "tutor") redirect("/");
 
-  const tutorProfile = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as any;
+  const tutorProfile = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as Row;
 
   if (!tutorProfile) {
     return (
@@ -30,7 +31,7 @@ export default async function TutorBookingsPage() {
     LEFT JOIN users u ON b.student_id = u.id
     WHERE b.tutor_id = ?
     ORDER BY b.tanggal DESC
-  `).all(tutorProfile.id) as any[];
+  `).all(tutorProfile.id) as Row[];
 
   return (
     <section className="py-12">

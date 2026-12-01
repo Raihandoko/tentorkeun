@@ -47,11 +47,14 @@ export function A11yProvider({ children }: { children: ReactNode }) {
   const speechRef = useRef<SpeechSynthesisUtterance | null>(null);
 
   useEffect(() => {
+    // Baca localStorage setelah hydration agar HTML server & client tetap sama.
     const prefs = readPref();
+    /* eslint-disable react-hooks/set-state-in-effect */
     setDyslexicState(prefs.dyslexic);
     setContrastState(prefs.contrast);
     setReduceMotionState(prefs.reduceMotion);
     setPreferencesLoaded(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   useEffect(() => {

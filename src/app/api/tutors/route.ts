@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import type { Jenjang, SessionType } from "@/lib/types";
+import type { Row } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export async function GET(req: Request) {
     const abk = url.searchParams.get("abk") === "1";
     const sesi = url.searchParams.get("sesi") as SessionType | null;
 
-    const tutors = db.prepare("SELECT * FROM tutors WHERE status = ?").all("approved") as any[];
+    const tutors = db.prepare("SELECT * FROM tutors WHERE status = ?").all("approved") as Row[];
 
     const hasil = tutors
       .map((t) => ({
