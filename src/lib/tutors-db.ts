@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import type { Tutor } from "@/lib/types";
+import type { Row, Tutor } from "@/lib/types";
 
 function arr(v: unknown): string[] {
   try {
@@ -10,8 +10,7 @@ function arr(v: unknown): string[] {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function rowToTutor(t: any): Tutor {
+export function rowToTutor(t: Row): Tutor {
   return {
     id: t.id,
     nama: t.nama,
@@ -41,5 +40,5 @@ export function getApprovedTutor(id: string): Tutor | null {
 }
 
 export function getApprovedTutors(): Tutor[] {
-  return (db.prepare("SELECT * FROM tutors WHERE status = 'approved'").all() as unknown[]).map(rowToTutor);
+  return (db.prepare("SELECT * FROM tutors WHERE status = 'approved'").all() as Row[]).map(rowToTutor);
 }

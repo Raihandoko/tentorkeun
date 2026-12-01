@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { notify } from "@/lib/notify";
+import type { Row } from "@/lib/types";
 
 export async function POST(req: Request) {
   try {
@@ -10,7 +11,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const tutorProfile = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as any;
+    const tutorProfile = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as Row;
 
     if (!tutorProfile) {
       return NextResponse.json({ error: "Tutor profile not found" }, { status: 404 });
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Data tidak lengkap" }, { status: 400 });
     }
 
-    const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(bookingId) as any;
+    const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(bookingId) as Row;
 
     if (!booking || booking.tutor_id !== tutorProfile.id) {
       return NextResponse.json({ error: "Booking not found" }, { status: 404 });

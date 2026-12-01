@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { expireStaleBookings } from "@/lib/maintenance";
 import { format } from "@/lib/format";
 import { PaymentActions } from "@/components/payment-actions";
+import type { Row } from "@/lib/types";
 
 export default async function AdminBookingsPage() {
   const session = await auth();
@@ -24,7 +25,7 @@ export default async function AdminBookingsPage() {
     LEFT JOIN tutors t ON b.tutor_id = t.id
     LEFT JOIN payments p ON b.id = p.booking_id
     ORDER BY b.created_at DESC
-  `).all() as any[];
+  `).all() as Row[];
 
   return (
     <section className="py-12">

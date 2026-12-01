@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/ui";
 import { db } from "@/lib/db";
+import type { Row } from "@/lib/types";
 
 function list(v: unknown): string[] {
   try {
@@ -23,7 +24,7 @@ export default async function StudentReportsPage() {
     LEFT JOIN tutors t ON s.tutor_id = t.id
     WHERE s.student_id = ?
     ORDER BY r.created_at DESC
-  `).all(session.user.id) as any[];
+  `).all(session.user.id) as Row[];
 
   return (
     <section className="py-12">

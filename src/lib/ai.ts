@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { llmConfig, llmEnabled } from "@/lib/llm/client";
 import { OpenAICompatClient, extractJson } from "@/lib/llm/openai";
 import { mockMatch, mockVerify, mockReport, mockStudyPlan, mockSimplify } from "@/lib/llm/mock";
+import type { Row } from "@/lib/types";
 
 export type Via = "llm" | "mock";
 
@@ -29,7 +30,7 @@ function client(): OpenAICompatClient | null {
 /* ------------------------------ Matching ------------------------------ */
 
 const MATCH_SYSTEM = (): string => {
-  const tutors = db.prepare("SELECT * FROM tutors WHERE status = ?").all("approved") as any[];
+  const tutors = db.prepare("SELECT * FROM tutors WHERE status = ?").all("approved") as Row[];
 
   const tutorList = tutors.map((t) => ({
     id: t.id,
@@ -60,7 +61,7 @@ Balas HANYA JSON (tanpa teks lain) dengan format:
 };
 
 export async function matchTentor(t: string): Promise<MatchResponse> {
-  const tutors = db.prepare("SELECT * FROM tutors WHERE status = ?").all("approved") as any[];
+  const tutors = db.prepare("SELECT * FROM tutors WHERE status = ?").all("approved") as Row[];
 
   const tutorObjects = tutors.map((t) => ({
     id: t.id,
@@ -150,7 +151,8 @@ export interface VerifyResponse {
 const VERIFY_SYSTEM = `Kamu adalah asisten verifikasi tentor di agensi TentorKeun. Tugasmu menyaring CV/portofolio calon tentor: bedah latar belakang pendidikan, pengalaman, sertifikasi, dan sinyal kelayakan. Lalu buat ringkasan untuk admin + pertanyaan kompetensi otomatis untuk wawancara lisan (4 pertanyaan: mapel spesifik + manajemen kelas + komunikasi orang tua).
 
 Balas HANYA JSON (tanpa teks lain):
-{"ringkasan":"...","skor":[0-100],"rekomendasi":"...","kekuatan":["..."],"risiko":["..."],"pertanyaan":["..."],"saran":["..."]}`;
+{"ringkasan":"...","skor":[0-100],"rekomendasi":"...","kekuatan":["..."],"risiko":["..."],"pertanyaan":["..."],"saran":["..."]}
+Field "saran" wajib diisi: array berisi 3 saran tindak lanjut yang berbeda untuk admin.`;
 
 export async function verifyTentor(cv: string): Promise<VerifyResponse> {
   const mock = mockVerify(cv) as unknown as VerifyResponse;

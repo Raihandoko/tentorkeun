@@ -10,7 +10,7 @@ import {
   useTransform,
   type Transition,
 } from "motion/react";
-import { useEffect, useRef, useState, type ElementType, type ReactNode } from "react";
+import { useEffect, useRef, useSyncExternalStore, type ElementType, type ReactNode } from "react";
 import { useA11y } from "@/components/a11y";
 
 /* Preset spring (tension -> stiffness, friction -> damping) */
@@ -22,12 +22,13 @@ export const spring = {
 };
 export const easeOutExpo = [0.16, 1, 0.3, 1] as const;
 
+const subscribeNoop = () => () => { };
+
 /* true bila prefers-reduced-motion ATAU toggle "Kurangi animasi" aktif */
 export function useNoMotion(): boolean {
   const { reduceMotion } = useA11y();
   const media = useReducedMotion();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
   return mounted && (reduceMotion || Boolean(media));
 }
 
@@ -323,8 +324,7 @@ export function ParallaxOut({ children, distance = 70, className }: { children: 
 /* Garis tipis di bawah header yang memanjang sesuai seberapa jauh halaman dibaca */
 export function ScrollProgress() {
   const noMotion = useNoMotion();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 30, mass: 0.4 });
   return (

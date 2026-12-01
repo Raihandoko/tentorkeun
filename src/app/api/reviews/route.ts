@@ -40,12 +40,19 @@ export async function POST(req: Request) {
       VALUES (?, ?, ?, ?, ?, ?)
     `).run(reviewId, tutorId, session.user.id, stars, String(komentar || "").slice(0, 1000), new Date().toISOString());
 
-    const reviews = db.prepare("SELECT * FROM reviews WHERE tutor_id = ?").all(tutorId) as any[];
-    const avgRating = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
+    // Rata-rata berbobot di atas rating & jumlah ulasan yang sudah tersimpan
+    // (termasuk data seed yang tidak punya baris di tabel reviews).
+    const current = db
+      .prepare("SELECT rating, ulasan_count FROM tutors WHERE id = ?")
+      .get(tutorId) as { rating: number | null; ulasan_count: number | null } | undefined;
+    const oldCount = Math.max(0, Number(current?.ulasan_count) || 0);
+    const oldRating = Number(current?.rating) || 0;
+    const newCount = oldCount + 1;
+    const avgRating = (oldRating * oldCount + stars) / newCount;
 
     db.prepare(`
       UPDATE tutors SET rating = ?, ulasan_count = ? WHERE id = ?
-    `).run(Math.round(avgRating * 10) / 10, reviews.length, tutorId);
+    `).run(Math.round(avgRating * 10) / 10, newCount, tutorId);
 
     const review = db.prepare("SELECT * FROM reviews WHERE id = ?").get(reviewId);
 

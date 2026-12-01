@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Container } from "@/components/ui";
 import { db } from "@/lib/db";
 import { TutorProfileForm } from "@/components/tutor-profile-form";
+import type { Row } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +20,7 @@ export default async function TutorProfilePage() {
   const session = await auth();
   if (!session || session.user.role !== "tutor") redirect("/");
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const t = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as any;
+  const t = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as Row;
   if (!t) {
     return (
       <section className="py-12">

@@ -3,12 +3,13 @@ import { redirect } from "next/navigation";
 import { Container } from "@/components/ui";
 import { db } from "@/lib/db";
 import Link from "next/link";
+import type { Row } from "@/lib/types";
 
 export default async function TutorSessionsPage() {
   const session = await auth();
   if (!session || session.user.role !== "tutor") redirect("/");
 
-  const tutorProfile = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as any;
+  const tutorProfile = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as Row;
 
   if (!tutorProfile) {
     return (
@@ -27,7 +28,7 @@ export default async function TutorSessionsPage() {
     LEFT JOIN reports r ON r.session_id = s.id
     WHERE s.tutor_id = ?
     ORDER BY s.tanggal DESC
-  `).all(tutorProfile.id) as any[];
+  `).all(tutorProfile.id) as Row[];
 
   return (
     <section className="py-12">
