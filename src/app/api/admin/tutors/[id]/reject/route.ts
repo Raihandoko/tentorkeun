@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { notify } from "@/lib/notify";
 import { NextResponse } from "next/server";
 
 export async function POST(
@@ -14,7 +15,9 @@ export async function POST(
 
   const { id } = await params;
 
+  const t = db.prepare("SELECT user_id FROM tutors WHERE id = ?").get(id) as { user_id: string } | undefined;
   db.prepare("UPDATE tutors SET status = ? WHERE id = ?").run("rejected", id);
+  notify(t?.user_id, "Profil perlu diperbaiki", "Profil ditolak. Perbarui profil lalu simpan untuk diajukan ulang.", "/tutor/profile");
 
   redirect("/admin/tutors");
 }

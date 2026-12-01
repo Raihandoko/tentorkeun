@@ -2,7 +2,9 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/ui";
 import { db } from "@/lib/db";
+import { expireStaleBookings } from "@/lib/maintenance";
 import Link from "next/link";
+import { BookingActions } from "@/components/booking-actions";
 
 export default async function TutorBookingsPage() {
   const session = await auth();
@@ -19,6 +21,8 @@ export default async function TutorBookingsPage() {
       </section>
     );
   }
+
+  expireStaleBookings();
 
   const bookings = db.prepare(`
     SELECT b.*, u.name as student_name
@@ -65,6 +69,9 @@ export default async function TutorBookingsPage() {
                       <p className="text-sm text-muted mt-2 italic">&ldquo;{b.kebutuhan}&rdquo;</p>
                     )}
                   </div>
+                  {b.status === "pending" && (
+                    <BookingActions bookingId={b.id} actions={["confirm", "cancel"]} cancelLabel="Tolak" />
+                  )}
                   {b.status === "confirmed" && (
                     <Link
                       href={`/tutor/sessions/new?bookingId=${b.id}`}
@@ -74,11 +81,6 @@ export default async function TutorBookingsPage() {
                     </Link>
                   )}
                 </div>
-                {b.sessions && b.sessions.length > 0 && (
-                  <div className="mt-4 pt-4 border-t border-line">
-                    <p className="text-xs text-muted">Sesi selesai: {b.sessions.length}</p>
-                  </div>
-                )}
               </div>
             ))}
           </div>

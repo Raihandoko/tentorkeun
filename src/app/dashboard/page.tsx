@@ -3,12 +3,14 @@ import { redirect } from "next/navigation";
 import { Container } from "@/components/ui";
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { expireStaleBookings } from "@/lib/maintenance";
 
 export default async function DashboardPage() {
   const session = await auth();
   if (!session) redirect("/auth/login");
 
   const { user } = session;
+  expireStaleBookings();
 
   let stats: any = {};
   
@@ -129,7 +131,7 @@ export default async function DashboardPage() {
                 <h3 className="font-semibold text-ink">Jadwal Saya</h3>
                 <p className="mt-1 text-sm text-muted">Lihat booking & schedule</p>
               </Link>
-              <Link href="/tutor/sessions" className="block bg-card border border-line rounded-xl p-6 hover:border-accent transition">
+              <Link href="/tutor/bookings" className="block bg-card border border-line rounded-xl p-6 hover:border-accent transition">
                 <h3 className="font-semibold text-ink">Input Sesi</h3>
                 <p className="mt-1 text-sm text-muted">Catat hasil sesi belajar</p>
               </Link>

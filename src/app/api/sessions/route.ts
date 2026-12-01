@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { notify } from "@/lib/notify";
 
 export async function POST(req: Request) {
   try {
@@ -27,23 +28,27 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Booking not found" }, { status: 404 });
     }
 
+    if (booking.status !== "confirmed") {
+      return NextResponse.json(
+        { error: booking.status === "completed" ? "Sesi untuk booking ini sudah dicatat" : "Booking harus berstatus confirmed" },
+        { status: 409 },
+      );
+    }
+    const dur = parseInt(durasi);
+    if (!Number.isFinite(dur) || dur < 15 || dur > 240 || Number.isNaN(new Date(tanggal).getTime())) {
+      return NextResponse.json({ error: "Tanggal atau durasi tidak valid" }, { status: 400 });
+    }
+
     const sessionId = `s${Date.now()}`;
     
-    db.prepare(`
-      INSERT INTO sessions (id, booking_id, tutor_id, student_id, tanggal, durasi, catatan, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      sessionId,
-      bookingId,
-      tutorProfile.id,
-      booking.student_id,
-      new Date(tanggal).toISOString(),
-      parseInt(durasi),
-      catatan || "",
-      new Date().toISOString()
-    );
-
-    db.prepare("UPDATE bookings SET status = ? WHERE id = ?").run("completed", bookingId);
+    db.transaction(() => {
+      db.prepare(`
+        INSERT INTO sessions (id, booking_id, tutor_id, student_id, tanggal, durasi, catatan, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(sessionId, bookingId, tutorProfile.id, booking.student_id, new Date(tanggal).toISOString(), dur, catatan || "", new Date().toISOString());
+      db.prepare("UPDATE bookings SET status = ? WHERE id = ?").run("completed", bookingId);
+    })();
+    notify(booking.student_id, "Sesi dicatat", `Tentor mencatat sesi ${booking.mapel}. Kamu bisa memberi ulasan.`, "/student/bookings");
 
     const session_record = db.prepare("SELECT * FROM sessions WHERE id = ?").get(sessionId);
 

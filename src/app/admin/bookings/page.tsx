@@ -2,17 +2,23 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/ui";
 import { db } from "@/lib/db";
+import { expireStaleBookings } from "@/lib/maintenance";
 import { format } from "@/lib/format";
+import { PaymentActions } from "@/components/payment-actions";
 
 export default async function AdminBookingsPage() {
   const session = await auth();
   if (!session || session.user.role !== "admin") redirect("/");
 
+  expireStaleBookings();
+
   const bookings = db.prepare(`
     SELECT b.*, 
            s.name as student_name,
            t.nama as tutor_nama,
-           p.status as payment_status
+           p.status as payment_status,
+           p.id as payment_id,
+           p.bukti as payment_bukti
     FROM bookings b
     LEFT JOIN users s ON b.student_id = s.id
     LEFT JOIN tutors t ON b.tutor_id = t.id
@@ -24,7 +30,7 @@ export default async function AdminBookingsPage() {
     <section className="py-12">
       <Container>
         <h1 className="font-display text-3xl font-semibold text-ink mb-2">Kelola Booking</h1>
-        <p className="text-muted mb-8">Monitor semua booking siswa & tentor</p>
+        <p className="text-muted mb-8">Monitor booking dan konfirmasi pembayaran</p>
 
         {bookings.length === 0 ? (
           <p className="text-muted">Belum ada booking</p>
@@ -57,7 +63,18 @@ export default async function AdminBookingsPage() {
                     <p className="text-sm text-muted">{b.mapel} • {b.jenjang} • {b.session_type}</p>
                     <p className="text-sm text-muted">Tanggal: {new Date(b.tanggal).toLocaleDateString("id-ID")} • {b.durasi} menit</p>
                     <p className="text-sm font-semibold text-accent mt-1">Rp {format.rupiah(b.harga)}</p>
+                    {b.payment_status && (
+                      <p className="text-xs text-muted mt-1">
+                        Pembayaran: {b.payment_status}{b.payment_bukti ? ` • bukti: ${b.payment_bukti}` : " • belum ada bukti"}
+                      </p>
+                    )}
                   </div>
+                  {b.payment_id && b.payment_status === "pending" && b.status !== "cancelled" && (
+                    <PaymentActions paymentId={b.payment_id} />
+                  )}
+                  {b.payment_id && b.payment_status === "refund_pending" && (
+                    <PaymentActions paymentId={b.payment_id} mode="refund" />
+                  )}
                 </div>
               </div>
             ))}

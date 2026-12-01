@@ -171,8 +171,10 @@ function parseAnggaran(t: string): { min?: number; max?: number } | null {
     if (!/^\d+$/.test(raw)) continue;
     let val = parseInt(raw, 10);
     const satuan = m[2]?.toLowerCase() ?? "";
-    if (satuan.startsWith("jt") || satuan === "juta") val *= 1000;
-    if (val > 5 && val < 500000) nums.push(val);
+    if (satuan.startsWith("jt") || satuan === "juta") val *= 1_000_000;
+    else if (satuan === "ribu" || satuan === "rb" || satuan === "k") val *= 1000;
+    else if (val < 10_000) continue; // angka tanpa satuan yang kecil bukan harga (mis. "kelas 9")
+    if (val >= 10_000 && val <= 50_000_000) nums.push(val);
   }
   if (nums.length === 0) return null;
   if (
@@ -383,7 +385,7 @@ export function mockMatch(input: string, catalog: Tutor[]): {
     p.mapel.length ? `mapel: ${p.mapel.join(", ")}` : "mapel: tidak spesifik",
     p.jenjang ?? "jenjang: semua",
     p.anggaran
-      ? `anggaran: ${p.anggaran.min ? `Rp${p.anggaran.min}rb` : ""}${p.anggaran.max ? ` s.d. Rp${p.anggaran.max}rb` : ""}`
+      ? `anggaran: ${p.anggaran.min ? `Rp${p.anggaran.min / 1000}rb` : ""}${p.anggaran.max ? ` s.d. Rp${p.anggaran.max / 1000}rb` : ""}`
       : "anggaran: fleksibel",
     p.sesi && p.sesi !== "both" ? `sesi: ${p.sesi}` : "sesi: fleksibel",
   ].join(" · ");

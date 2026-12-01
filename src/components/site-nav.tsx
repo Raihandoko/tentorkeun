@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, Menu, User, X } from "lucide-react";
+import { Bell, ChevronDown, Menu, User, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { spring, easeOutExpo } from "@/components/motion";
 
@@ -24,7 +24,7 @@ function isActive(path: string, href: string) {
   return href === "/" ? path === "/" : path === href || path.startsWith(href + "/");
 }
 
-export function SiteNav({ authed, signOut }: { authed: boolean; signOut: ReactNode }) {
+export function SiteNav({ authed, signOut, unread = 0 }: { authed: boolean; signOut: ReactNode; unread?: number }) {
   const path = usePathname();
   return (
     <>
@@ -64,6 +64,18 @@ export function SiteNav({ authed, signOut }: { authed: boolean; signOut: ReactNo
         {authed ? (
           <>
             <Link
+              href="/notifikasi"
+              aria-label={unread > 0 ? `Notifikasi, ${unread} belum dibaca` : "Notifikasi"}
+              className="btn-press relative flex h-10 w-10 items-center justify-center rounded-xl border border-line-strong/60 text-ink hover:border-ink"
+            >
+              <Bell size={16} aria-hidden />
+              {unread > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-accent-ink">
+                  {unread > 9 ? "9+" : unread}
+                </span>
+              )}
+            </Link>
+            <Link
               href="/dashboard"
               className="btn-press flex items-center gap-1.5 rounded-xl border border-line-strong/60 px-3.5 py-2 text-sm font-semibold text-ink hover:border-ink"
             >
@@ -86,7 +98,7 @@ export function SiteNav({ authed, signOut }: { authed: boolean; signOut: ReactNo
         )}
       </div>
 
-      <MobileMenu authed={authed} signOut={signOut} />
+      <MobileMenu authed={authed} signOut={signOut} unread={unread} />
     </>
   );
 }
@@ -189,7 +201,7 @@ function FiturPopover() {
   );
 }
 
-function MobileMenu({ authed, signOut }: { authed: boolean; signOut: ReactNode }) {
+function MobileMenu({ authed, signOut, unread }: { authed: boolean; signOut: ReactNode; unread: number }) {
   const [open, setOpen] = useState(false);
   const burger = useRef<HTMLButtonElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
@@ -284,6 +296,9 @@ function MobileMenu({ authed, signOut }: { authed: boolean; signOut: ReactNode }
                   <>
                     <Link href="/dashboard" className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink">
                       Dashboard
+                    </Link>
+                    <Link href="/notifikasi" className="rounded-xl border border-line-strong/60 px-4 py-2.5 text-sm font-semibold text-ink">
+                      Notifikasi{unread > 0 ? ` (${unread})` : ""}
                     </Link>
                     {signOut}
                   </>

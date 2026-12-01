@@ -2,6 +2,18 @@ import { NextResponse } from "next/server";
 import * as bcrypt from "bcrypt";
 import { db } from "@/lib/db";
 
+/**
+ * Akun tentor baru langsung dibuatkan profil `tutors` berstatus pending (kosong, diisi lewat
+ * /tutor/profile). Admin baru bisa menyetujui setelah profilnya lengkap.
+ */
+function createTutorProfile(userId: string, nama: string) {
+  db.prepare(
+    `INSERT INTO tutors (id, user_id, nama, gelar, gender, kota, bio, mapel, jenjang,
+       harga_per_sesi, harga_min, harga_max, sesi_tersedia, kondisi_khusus, jadwal, keahlian, status)
+     VALUES (?, ?, ?, '', 'P', '', '', '[]', '[]', 0, 0, 0, '[]', '[]', '[]', '[]', 'pending')`,
+  ).run("t-" + crypto.randomUUID().slice(0, 8), userId, nama);
+}
+
 export async function POST(req: Request) {
   try {
     const { name, email, password, phone, role } = await req.json();
@@ -9,6 +21,12 @@ export async function POST(req: Request) {
     if (!name || !email || !password) {
       return NextResponse.json({ error: "Data tidak lengkap" }, { status: 400 });
     }
+    if (typeof password !== "string" || password.length < 6) {
+      return NextResponse.json({ error: "Kata sandi minimal 6 karakter" }, { status: 400 });
+    }
+
+    // Hanya dua peran yang boleh dipilih sendiri; admin tidak pernah lewat sini.
+    const safeRole = role === "tutor" ? "tutor" : "student";
 
     const exists = db.prepare("SELECT id FROM users WHERE email = ?").get(email);
     if (exists) {
@@ -16,11 +34,14 @@ export async function POST(req: Request) {
     }
 
     const hash = await bcrypt.hash(password, 10);
-    const userId = "user-" + Date.now();
-    
-    db.prepare("INSERT INTO users (id, email, name, password, role, phone) VALUES (?, ?, ?, ?, ?, ?)").run(
-      userId, email, name, hash, role || "student", phone || null
-    );
+    const userId = "user-" + crypto.randomUUID();
+
+    db.transaction(() => {
+      db.prepare("INSERT INTO users (id, email, name, password, role, phone) VALUES (?, ?, ?, ?, ?, ?)").run(
+        userId, email, name, hash, safeRole, phone || null,
+      );
+      if (safeRole === "tutor") createTutorProfile(userId, name);
+    })();
 
     return NextResponse.json({ id: userId, email });
   } catch (error) {

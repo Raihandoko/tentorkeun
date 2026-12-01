@@ -16,10 +16,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Pilih mata pelajaran terlebih dahulu." }, { status: 400 });
     }
     const result = await generateStudyPlan({
-      mapel: body.mapel,
-      jenjang: (body.jenjang ?? "SD").trim(),
-      target: (body.target ?? "").trim(),
-      kelemahan: (body.kelemahan ?? "").trim(),
+      mapel: String(body.mapel).slice(0, 100),
+      jenjang: (body.jenjang ?? "SD").trim().slice(0, 30),
+      target: (body.target ?? "").trim().slice(0, 500),
+      kelemahan: (body.kelemahan ?? "").trim().slice(0, 1000),
       menit: Math.min(180, Math.max(15, Number(body.menit) || 45)),
     });
     return NextResponse.json(result);

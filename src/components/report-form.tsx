@@ -12,12 +12,19 @@ function supportsSpeechRecognition() {
   return typeof window !== "undefined" && ("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
 }
 
-export function ReportForm() {
-  const [catatan, setCatatan] = useState("");
-  const [mapel, setMapel] = useState("Matematika");
-  const [jenjang, setJenjang] = useState("SD");
-  const [namaSiswa, setNamaSiswa] = useState("");
-  const [namaTentor, setNamaTentor] = useState("");
+export function ReportForm({
+  sessionId,
+  defaults,
+}: {
+  sessionId?: string;
+  defaults?: { catatan: string; mapel: string; jenjang: string; namaSiswa: string; namaTentor: string };
+}) {
+  const [catatan, setCatatan] = useState(defaults?.catatan ?? "");
+  const [mapel, setMapel] = useState(defaults?.mapel ?? "Matematika");
+  const [jenjang, setJenjang] = useState(defaults?.jenjang ?? "SD");
+  const [namaSiswa, setNamaSiswa] = useState(defaults?.namaSiswa ?? "");
+  const [namaTentor, setNamaTentor] = useState(defaults?.namaTentor ?? "");
+  const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [hasil, setHasil] = useState<ReportResponse | null>(null);
@@ -73,11 +80,12 @@ export function ReportForm() {
       const res = await fetch("/api/report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ catatan, mapel, jenjang, namaSiswa, namaTentor }),
+        body: JSON.stringify({ sessionId, catatan, mapel, jenjang, namaSiswa, namaTentor }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Gagal membuat laporan.");
       setHasil(data);
+      setSaved(!!data.saved);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Terjadi kesalahan.");
     } finally {
@@ -158,6 +166,7 @@ export function ReportForm() {
         <div className="mt-10 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-2xl font-semibold text-ink">{hasil.judul}</h2>
+            {saved ? <span className="text-xs font-semibold text-accent">Tersimpan di akun siswa</span> : null}
             <span className="text-xs text-muted">{hasil.via === "llm" ? "Dihasilkan model bahasa" : "Mode demo, hasil disimulasikan di perangkat"}</span>
           </div>
 

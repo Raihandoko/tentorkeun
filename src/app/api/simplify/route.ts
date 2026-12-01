@@ -8,7 +8,7 @@ const MODES = ["disleksia", "tunanetra", "tunarungu", "ADHD", "autisme"] as cons
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as { teks?: string; mode?: string };
-    const teks = (body.teks ?? "").trim();
+    const teks = (body.teks ?? "").trim().slice(0, 6000);
     const mode = (MODES as readonly string[]).includes(body.mode ?? "") ? (body.mode as (typeof MODES)[number]) : "autisme";
     if (teks.length < 20) {
       return NextResponse.json({ error: "Teks terlalu pendek untuk disederhanakan." }, { status: 400 });

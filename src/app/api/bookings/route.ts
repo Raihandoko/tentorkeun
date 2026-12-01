@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { findOverlap } from "@/lib/booking-conflict";
+import { notify, tutorUserId } from "@/lib/notify";
 
 export async function POST(req: Request) {
   try {
@@ -9,14 +11,42 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { tutorId, mapel, jenjang, sessionType, tanggal, durasi, harga, kebutuhan } = await req.json();
+    const { tutorId, mapel, jenjang, sessionType, tanggal, durasi, kebutuhan } = await req.json();
 
-    if (!tutorId || !mapel || !jenjang || !tanggal || !durasi || !harga) {
+    if (!tutorId || !mapel || !jenjang || !tanggal || !durasi) {
       return NextResponse.json({ error: "Data tidak lengkap" }, { status: 400 });
     }
 
+    const durasiMenit = parseInt(durasi);
+    if (![60, 90, 120].includes(durasiMenit)) {
+      return NextResponse.json({ error: "Durasi tidak valid" }, { status: 400 });
+    }
+
+    const jadwal = new Date(tanggal);
+    if (Number.isNaN(jadwal.getTime()) || jadwal.getTime() <= Date.now()) {
+      return NextResponse.json({ error: "Pilih tanggal dan waktu yang belum lewat" }, { status: 400 });
+    }
+
+    // Tentor harus ada dan sudah disetujui; harga dihitung di server dari data tentor,
+    // bukan dari nilai kiriman klien.
+    const tutor = db.prepare("SELECT * FROM tutors WHERE id = ? AND status = ?").get(tutorId, "approved") as any;
+    if (!tutor) {
+      return NextResponse.json({ error: "Tentor tidak tersedia" }, { status: 404 });
+    }
+    const harga = Math.round((tutor.harga_per_sesi * durasiMenit) / 60);
+
+    // Tolak jika tentor sudah punya sesi terkonfirmasi di jam itu, atau siswa sudah punya booking bentrok.
+    if (findOverlap({ field: "tutor_id", value: tutorId, startISO: jadwal.toISOString(), durasiMenit: durasiMenit, statuses: ["confirmed"] })) {
+      return NextResponse.json({ error: "Tentor sudah terjadwal pada waktu tersebut. Pilih jam lain." }, { status: 409 });
+    }
+    if (findOverlap({ field: "student_id", value: session.user.id, startISO: jadwal.toISOString(), durasiMenit: durasiMenit, statuses: ["pending", "confirmed"] })) {
+      return NextResponse.json({ error: "Kamu sudah punya booking di waktu yang bertabrakan." }, { status: 409 });
+    }
+
     const bookingId = `b${Date.now()}`;
-    
+    const paymentId = `p${Date.now()}`;
+
+    db.transaction(() => {
     db.prepare(`
       INSERT INTO bookings (id, student_id, tutor_id, mapel, jenjang, session_type, tanggal, durasi, harga, kebutuhan, status, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -27,19 +57,21 @@ export async function POST(req: Request) {
       mapel,
       jenjang,
       sessionType || "online",
-      new Date(tanggal).toISOString(),
-      parseInt(durasi),
-      parseInt(harga),
+      jadwal.toISOString(),
+      durasiMenit,
+      harga,
       kebutuhan || "",
       "pending",
       new Date().toISOString()
     );
 
-    const paymentId = `p${Date.now()}`;
     db.prepare(`
       INSERT INTO payments (id, booking_id, amount, method, status, created_at)
       VALUES (?, ?, ?, ?, ?, ?)
-    `).run(paymentId, bookingId, parseInt(harga), "transfer", "pending", new Date().toISOString());
+    `).run(paymentId, bookingId, harga, "transfer", "pending", new Date().toISOString());
+    })();
+
+    notify(tutorUserId(tutorId), "Permintaan booking baru", `${session.user.name ?? "Siswa"} meminta sesi ${mapel}.`, "/tutor/bookings");
 
     const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(bookingId);
 

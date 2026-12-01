@@ -2,19 +2,27 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/ui";
 import { db } from "@/lib/db";
+import { expireStaleBookings } from "@/lib/maintenance";
 import { format } from "@/lib/format";
 import Link from "next/link";
 import { ReviewForm } from "@/components/review-form";
+import { BookingActions } from "@/components/booking-actions";
+import { PaymentProofForm } from "@/components/payment-proof-form";
 
 export default async function StudentBookingsPage() {
   const session = await auth();
   if (!session || session.user.role !== "student") redirect("/");
 
+  expireStaleBookings();
+
   const bookings = db.prepare(`
     SELECT b.*, 
            t.nama as tutor_nama,
            t.gelar as tutor_gelar,
-           p.status as payment_status
+           p.status as payment_status,
+           p.id as payment_id,
+           p.bukti as payment_bukti,
+           (SELECT rating FROM reviews r WHERE r.tutor_id = b.tutor_id AND r.student_id = b.student_id) as my_rating
     FROM bookings b
     LEFT JOIN tutors t ON b.tutor_id = t.id
     LEFT JOIN payments p ON b.id = p.booking_id
@@ -65,13 +73,34 @@ export default async function StudentBookingsPage() {
                       })} • {b.durasi} menit
                     </p>
                     <p className="text-sm font-semibold text-accent mt-1">Rp {format.rupiah(b.harga)}</p>
+                    {b.payment_status && (
+                      <p className="text-xs text-muted mt-1">
+                        Pembayaran:{" "}
+                        {b.payment_status === "paid" ? "sudah dikonfirmasi"
+                          : b.payment_status === "failed" ? "ditolak"
+                          : b.payment_status === "cancelled" ? "dibatalkan"
+                          : b.payment_status === "refund_pending" ? "menunggu pengembalian dana"
+                          : b.payment_status === "refunded" ? "dana sudah dikembalikan"
+                          : b.payment_bukti ? "bukti terkirim, menunggu konfirmasi admin"
+                          : "belum dibayar"}
+                      </p>
+                    )}
+                    {b.payment_status === "pending" && !b.payment_bukti && b.status !== "cancelled" && (
+                      <PaymentProofForm paymentId={b.payment_id} info={process.env.PAYMENT_INFO} />
+                    )}
                   </div>
+                  {(b.status === "pending" || b.status === "confirmed") && (
+                    <BookingActions bookingId={b.id} actions={["cancel"]} cancelLabel="Batalkan" />
+                  )}
                 </div>
                 
-                {b.status === "completed" && (
-                  <details className="mt-4">
+                {b.status === "completed" && b.my_rating ? (
+                  <p className="mt-4 text-sm text-muted">Ulasanmu untuk tentor ini sudah terkirim ({b.my_rating}/5). Terima kasih!</p>
+                ) : null}
+                {b.status === "completed" && !b.my_rating && (
+                  <details className="mt-4" open>
                     <summary className="cursor-pointer text-sm font-semibold text-accent hover:underline">
-                      Beri Ulasan
+                      Beri rating & ulasan untuk {b.tutor_nama}
                     </summary>
                     <div className="mt-4">
                       <ReviewForm tutorId={b.tutor_id} tutorNama={b.tutor_nama} bookingId={b.id} />
