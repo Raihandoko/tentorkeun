@@ -10,6 +10,6 @@ export async function POST(req: Request) {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { action } = (await req.json().catch(() => ({}))) as { action?: string };
   if (action !== "read_all") return NextResponse.json({ error: "Aksi tidak valid" }, { status: 400 });
-  db.prepare("UPDATE notifications SET read = 1 WHERE user_id = ? AND read = 0").run(session.user.id);
+  await db.prepare("UPDATE notifications SET read = 1 WHERE user_id = ? AND read = 0").run(session.user.id);
   return NextResponse.json({ ok: true });
 }

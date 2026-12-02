@@ -13,7 +13,7 @@ npm install
 ### 2. Setup Database
 
 ```bash
-node scripts/setup-db.js
+npm run db:setup   # butuh DATABASE_URL (lihat .env.example)
 ```
 
 ### 3. Jalankan Development Server
@@ -97,7 +97,7 @@ Buka [http://localhost:3000](http://localhost:3000)
 ## Tech Stack
 
 - **Framework**: Next.js 16 App Router + React 19
-- **Database**: better-sqlite3 (SQLite)
+- **Database**: PostgreSQL (Supabase) lewat `pg`; lapisan akses di `src/lib/db.ts`, skema di `scripts/schema.sql`
 - **Auth**: NextAuth v5 (beta)
 - **Styling**: Tailwind CSS 4
 - **AI**: OpenAI-compatible API (Gemini/OpenAI/Groq)
@@ -125,16 +125,21 @@ npm run db:setup     # Setup database + seed data
 
 ## Environment Variables
 
-```env
-DATABASE_URL="file:./dev.db"
-NEXTAUTH_SECRET="your-secret-key"
-NEXTAUTH_URL="http://localhost:3000"
+Salin `.env.example` menjadi `.env.local`, lalu isi:
 
-# Optional: LLM API
-OPENAI_API_KEY=
-OPENAI_BASE_URL=
-OPENAI_MODEL=
+```env
+DATABASE_URL=postgresql://...      # connection string Supabase (lihat .env.example)
+AUTH_SECRET=                       # string acak panjang
+
+# Opsional: LLM API (tanpa ini aplikasi memakai mode demo)
+LLM_API_KEY=
+LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+LLM_MODEL=gemini-3.5-flash-lite
+PAYMENT_INFO=
 ```
+
+Catatan Supabase: gunakan connection string "Session pooler" (port 5432) untuk lokal dan
+"Transaction pooler" (port 6543) untuk Vercel. Skema mengaktifkan RLS tanpa policy sehingga anon key tidak dapat membaca tabel.
 
 ## Next Steps (Future Enhancements)
 

@@ -11,7 +11,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const tutorProfile = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as Row;
+    const tutorProfile = await db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as Row;
 
     if (!tutorProfile) {
       return NextResponse.json({ error: "Tutor profile not found" }, { status: 404 });
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Data tidak lengkap" }, { status: 400 });
     }
 
-    const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(bookingId) as Row;
+    const booking = await db.prepare("SELECT * FROM bookings WHERE id = ?").get(bookingId) as Row;
 
     if (!booking || booking.tutor_id !== tutorProfile.id) {
       return NextResponse.json({ error: "Booking not found" }, { status: 404 });
@@ -42,16 +42,16 @@ export async function POST(req: Request) {
 
     const sessionId = `s${Date.now()}`;
     
-    db.transaction(() => {
-      db.prepare(`
+    await db.transaction(async (tx) => {
+      await tx.prepare(`
         INSERT INTO sessions (id, booking_id, tutor_id, student_id, tanggal, durasi, catatan, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `).run(sessionId, bookingId, tutorProfile.id, booking.student_id, new Date(tanggal).toISOString(), dur, catatan || "", new Date().toISOString());
-      db.prepare("UPDATE bookings SET status = ? WHERE id = ?").run("completed", bookingId);
-    })();
-    notify(booking.student_id, "Sesi dicatat", `Tentor mencatat sesi ${booking.mapel}. Kamu bisa memberi ulasan.`, "/student/bookings");
+      await tx.prepare("UPDATE bookings SET status = ? WHERE id = ?").run("completed", bookingId);
+    });
+    await notify(booking.student_id, "Sesi dicatat", `Tentor mencatat sesi ${booking.mapel}. Kamu bisa memberi ulasan.`, "/student/bookings");
 
-    const session_record = db.prepare("SELECT * FROM sessions WHERE id = ?").get(sessionId);
+    const session_record = await db.prepare("SELECT * FROM sessions WHERE id = ?").get(sessionId);
 
     return NextResponse.json(session_record);
   } catch (error) {

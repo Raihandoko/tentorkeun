@@ -36,7 +36,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Aksi tidak valid" }, { status: 400 });
     }
 
-    const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(id) as Row;
+    const booking = await db.prepare("SELECT * FROM bookings WHERE id = ?").get(id) as Row;
     if (!booking) {
       return NextResponse.json({ error: "Booking tidak ditemukan" }, { status: 404 });
     }
@@ -44,7 +44,7 @@ export async function PATCH(
     const { role, id: userId } = session.user;
 
     if (role === "tutor") {
-      const tutor = db.prepare("SELECT id FROM tutors WHERE user_id = ?").get(userId) as Row;
+      const tutor = await db.prepare("SELECT id FROM tutors WHERE user_id = ?").get(userId) as Row;
       if (!tutor || tutor.id !== booking.tutor_id) {
         return NextResponse.json({ error: "Booking tidak ditemukan" }, { status: 404 });
       }
@@ -70,7 +70,7 @@ export async function PATCH(
 
     // Saat menerima, pastikan tidak bentrok dengan sesi lain yang sudah terkonfirmasi.
     if (action === "confirm") {
-      const clash = findOverlap({
+      const clash = await findOverlap({
         field: "tutor_id",
         value: booking.tutor_id,
         startISO: booking.tanggal,
@@ -84,7 +84,7 @@ export async function PATCH(
     }
 
     // WHERE status = ? mencegah balapan dua permintaan sekaligus.
-    const result = db
+    const result = await db
       .prepare("UPDATE bookings SET status = ? WHERE id = ? AND status = ?")
       .run(NEXT_STATUS[action], id, booking.status);
 
@@ -93,23 +93,23 @@ export async function PATCH(
     }
 
     if (action === "cancel") {
-      db.prepare("UPDATE payments SET status = 'cancelled' WHERE booking_id = ? AND status = 'pending'").run(id);
+      await db.prepare("UPDATE payments SET status = 'cancelled' WHERE booking_id = ? AND status = 'pending'").run(id);
       // Pembayaran yang sudah diterima perlu dikembalikan: tandai untuk ditindaklanjuti admin.
-      const refunded = db.prepare("UPDATE payments SET status = 'refund_pending' WHERE booking_id = ? AND status = 'paid'").run(id);
+      const refunded = await db.prepare("UPDATE payments SET status = 'refund_pending' WHERE booking_id = ? AND status = 'paid'").run(id);
       if (refunded.changes > 0) {
-        notifyAdmins("Perlu refund", `Booking ${booking.mapel} dibatalkan setelah dibayar.`, "/admin/bookings");
+        await notifyAdmins("Perlu refund", `Booking ${booking.mapel} dibatalkan setelah dibayar.`, "/admin/bookings");
       }
     }
 
     if (action === "confirm") {
-      notify(booking.student_id, "Booking diterima", `Sesi ${booking.mapel} dikonfirmasi tentor.`, "/student/bookings");
+      await notify(booking.student_id, "Booking diterima", `Sesi ${booking.mapel} dikonfirmasi tentor.`, "/student/bookings");
     } else if (role === "student") {
-      notify(tutorUserId(booking.tutor_id), "Booking dibatalkan siswa", `Sesi ${booking.mapel} dibatalkan.`, "/tutor/bookings");
+      await notify(await tutorUserId(booking.tutor_id), "Booking dibatalkan siswa", `Sesi ${booking.mapel} dibatalkan.`, "/tutor/bookings");
     } else {
-      notify(booking.student_id, "Booking ditolak/dibatalkan", `Sesi ${booking.mapel} tidak dapat dilaksanakan.`, "/student/bookings");
+      await notify(booking.student_id, "Booking ditolak/dibatalkan", `Sesi ${booking.mapel} tidak dapat dilaksanakan.`, "/student/bookings");
     }
 
-    const updated = db.prepare("SELECT * FROM bookings WHERE id = ?").get(id);
+    const updated = await db.prepare("SELECT * FROM bookings WHERE id = ?").get(id);
     return NextResponse.json(updated);
   } catch (error) {
     console.error("[booking update]", error);

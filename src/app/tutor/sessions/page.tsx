@@ -9,7 +9,7 @@ export default async function TutorSessionsPage() {
   const session = await auth();
   if (!session || session.user.role !== "tutor") redirect("/");
 
-  const tutorProfile = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as Row;
+  const tutorProfile = await db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as Row;
 
   if (!tutorProfile) {
     return (
@@ -21,7 +21,7 @@ export default async function TutorSessionsPage() {
     );
   }
 
-  const sessions = db.prepare(`
+  const sessions = await db.prepare(`
     SELECT s.*, u.name as student_name, r.id as report_id
     FROM sessions s
     LEFT JOIN users u ON s.student_id = u.id

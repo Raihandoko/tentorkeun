@@ -20,7 +20,7 @@ export default async function TutorProfilePage() {
   const session = await auth();
   if (!session || session.user.role !== "tutor") redirect("/");
 
-  const t = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as Row;
+  const t = await db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as Row;
   if (!t) {
     return (
       <section className="py-12">

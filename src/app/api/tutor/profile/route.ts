@@ -20,7 +20,7 @@ export async function PATCH(req: Request) {
     if (!session || session.user.role !== "tutor") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    const tutor = db.prepare("SELECT id, status FROM tutors WHERE user_id = ?").get(session.user.id) as
+    const tutor = await db.prepare("SELECT id, status FROM tutors WHERE user_id = ?").get(session.user.id) as
       | { id: string; status: string }
       | undefined;
     if (!tutor) return NextResponse.json({ error: "Profil tentor tidak ditemukan" }, { status: 404 });
@@ -45,7 +45,7 @@ export async function PATCH(req: Request) {
     // Profil yang pernah ditolak kembali ke antrean saat diperbarui.
     const status = tutor.status === "rejected" ? "pending" : tutor.status;
 
-    db.prepare(
+    await db.prepare(
       `UPDATE tutors SET gelar=?, gender=?, kota=?, bio=?, mapel=?, jenjang=?, harga_per_sesi=?, harga_min=?, harga_max=?,
          sesi_tersedia=?, pengalaman_tahun=?, sertifikasi_abk=?, kondisi_khusus=?, jadwal=?, keahlian=?, cv_url=?, portofolio_url=?, status=?
        WHERE id=?`,

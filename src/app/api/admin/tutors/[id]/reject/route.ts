@@ -15,9 +15,9 @@ export async function POST(
 
   const { id } = await params;
 
-  const t = db.prepare("SELECT user_id FROM tutors WHERE id = ?").get(id) as { user_id: string } | undefined;
-  db.prepare("UPDATE tutors SET status = ? WHERE id = ?").run("rejected", id);
-  notify(t?.user_id, "Profil perlu diperbaiki", "Profil ditolak. Perbarui profil lalu simpan untuk diajukan ulang.", "/tutor/profile");
+  const t = await db.prepare("SELECT user_id FROM tutors WHERE id = ?").get(id) as { user_id: string } | undefined;
+  await db.prepare("UPDATE tutors SET status = ? WHERE id = ?").run("rejected", id);
+  await notify(t?.user_id, "Profil perlu diperbaiki", "Profil ditolak. Perbarui profil lalu simpan untuk diajukan ulang.", "/tutor/profile");
 
   redirect("/admin/tutors");
 }

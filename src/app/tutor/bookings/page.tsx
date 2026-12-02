@@ -11,7 +11,7 @@ export default async function TutorBookingsPage() {
   const session = await auth();
   if (!session || session.user.role !== "tutor") redirect("/");
 
-  const tutorProfile = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as Row;
+  const tutorProfile = await db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as Row;
 
   if (!tutorProfile) {
     return (
@@ -23,9 +23,9 @@ export default async function TutorBookingsPage() {
     );
   }
 
-  expireStaleBookings();
+  await expireStaleBookings();
 
-  const bookings = db.prepare(`
+  const bookings = await db.prepare(`
     SELECT b.*, u.name as student_name
     FROM bookings b
     LEFT JOIN users u ON b.student_id = u.id

@@ -29,8 +29,8 @@ function client(): OpenAICompatClient | null {
 
 /* ------------------------------ Matching ------------------------------ */
 
-const MATCH_SYSTEM = (): string => {
-  const tutors = db.prepare("SELECT * FROM tutors WHERE status = ?").all("approved") as Row[];
+const MATCH_SYSTEM = async (): Promise<string> => {
+  const tutors = (await db.prepare("SELECT * FROM tutors WHERE status = ?").all("approved")) as Row[];
 
   const tutorList = tutors.map((t) => ({
     id: t.id,
@@ -61,7 +61,7 @@ Balas HANYA JSON (tanpa teks lain) dengan format:
 };
 
 export async function matchTentor(t: string): Promise<MatchResponse> {
-  const tutors = db.prepare("SELECT * FROM tutors WHERE status = ?").all("approved") as Row[];
+  const tutors = (await db.prepare("SELECT * FROM tutors WHERE status = ?").all("approved")) as Row[];
 
   const tutorObjects = tutors.map((t) => ({
     id: t.id,
@@ -100,7 +100,7 @@ export async function matchTentor(t: string): Promise<MatchResponse> {
   if (!c) return fallback();
 
   try {
-    const systemPrompt = MATCH_SYSTEM();
+    const systemPrompt = await MATCH_SYSTEM();
     const raw = await c.chat(
       [
         { role: "system", content: systemPrompt },

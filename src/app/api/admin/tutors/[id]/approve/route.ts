@@ -16,7 +16,7 @@ export async function POST(
 
   const { id } = await params;
 
-  const t = db.prepare("SELECT * FROM tutors WHERE id = ?").get(id) as Row;
+  const t = await db.prepare("SELECT * FROM tutors WHERE id = ?").get(id) as Row;
   if (!t) redirect("/admin/tutors?error=" + encodeURIComponent("Tentor tidak ditemukan."));
   let mapel: unknown[] = [];
   try { mapel = JSON.parse(t.mapel); } catch { /* kosong */ }
@@ -24,8 +24,8 @@ export async function POST(
     redirect("/admin/tutors?error=" + encodeURIComponent(`Profil ${t.nama ?? "tentor"} belum lengkap (gelar, kota, mapel, tarif). Minta tentor melengkapinya dulu.`));
   }
 
-  db.prepare("UPDATE tutors SET status = ? WHERE id = ?").run("approved", id);
-  notify(t.user_id, "Profil disetujui", "Kamu sekarang tampil di katalog tentor.", "/tutor/profile");
+  await db.prepare("UPDATE tutors SET status = ? WHERE id = ?").run("approved", id);
+  await notify(t.user_id, "Profil disetujui", "Kamu sekarang tampil di katalog tentor.", "/tutor/profile");
 
   redirect("/admin/tutors");
 }

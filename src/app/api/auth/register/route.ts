@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import * as bcrypt from "bcrypt";
-import { db } from "@/lib/db";
+import { db, type Tx } from "@/lib/db";
 
 /**
  * Akun tentor baru langsung dibuatkan profil `tutors` berstatus pending (kosong, diisi lewat
  * /tutor/profile). Admin baru bisa menyetujui setelah profilnya lengkap.
  */
-function createTutorProfile(userId: string, nama: string) {
-  db.prepare(
+async function createTutorProfile(tx: Tx, userId: string, nama: string) {
+  await tx.prepare(
     `INSERT INTO tutors (id, user_id, nama, gelar, gender, kota, bio, mapel, jenjang,
        harga_per_sesi, harga_min, harga_max, sesi_tersedia, kondisi_khusus, jadwal, keahlian, status)
      VALUES (?, ?, ?, '', 'P', '', '', '[]', '[]', 0, 0, 0, '[]', '[]', '[]', '[]', 'pending')`,
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
     // Hanya dua peran yang boleh dipilih sendiri; admin tidak pernah lewat sini.
     const safeRole = role === "tutor" ? "tutor" : "student";
 
-    const exists = db.prepare("SELECT id FROM users WHERE email = ?").get(email);
+    const exists = await db.prepare("SELECT id FROM users WHERE email = ?").get(email);
     if (exists) {
       return NextResponse.json({ error: "Email sudah terdaftar" }, { status: 400 });
     }
@@ -36,12 +36,12 @@ export async function POST(req: Request) {
     const hash = await bcrypt.hash(password, 10);
     const userId = "user-" + crypto.randomUUID();
 
-    db.transaction(() => {
-      db.prepare("INSERT INTO users (id, email, name, password, role, phone) VALUES (?, ?, ?, ?, ?, ?)").run(
+    await db.transaction(async (tx) => {
+      await tx.prepare("INSERT INTO users (id, email, name, password, role, phone) VALUES (?, ?, ?, ?, ?, ?)").run(
         userId, email, name, hash, safeRole, phone || null,
       );
-      if (safeRole === "tutor") createTutorProfile(userId, name);
-    })();
+      if (safeRole === "tutor") await createTutorProfile(tx, userId, name);
+    });
 
     return NextResponse.json({ id: userId, email });
   } catch (error) {

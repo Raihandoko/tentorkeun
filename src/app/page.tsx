@@ -66,8 +66,8 @@ const trust = [
 
 export const dynamic = "force-dynamic";
 
-export default function Home() {
-  const tutores = getApprovedTutors();
+export default async function Home() {
+  const tutores = await getApprovedTutors();
   const total = tutores.length;
   const abk = tutores.filter((t) => t.sertifikasiABK).length;
   const rating = total ? tutores.reduce((a, t) => a + t.rating, 0) / total : 0;

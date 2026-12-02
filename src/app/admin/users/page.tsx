@@ -8,7 +8,7 @@ export default async function AdminUsersPage() {
   const session = await auth();
   if (!session || session.user.role !== "admin") redirect("/");
 
-  const users = db.prepare("SELECT * FROM users ORDER BY created_at DESC").all() as Row[];
+  const users = await db.prepare("SELECT * FROM users ORDER BY created_at DESC").all() as Row[];
 
   const students = users.filter((u) => u.role === "student");
   const tutors = users.filter((u) => u.role === "tutor");

@@ -13,7 +13,7 @@ export default async function AdminTutorsPage({
   const session = await auth();
   if (!session || session.user.role !== "admin") redirect("/");
 
-  const tutors = db.prepare("SELECT * FROM tutors ORDER BY created_at DESC").all() as Row[];
+  const tutors = await db.prepare("SELECT * FROM tutors ORDER BY created_at DESC").all() as Row[];
 
   const pending = tutors.filter((t) => t.status === "pending");
   const approved = tutors.filter((t) => t.status === "approved");
