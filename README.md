@@ -28,17 +28,17 @@ Buka [http://localhost:3000](http://localhost:3000)
 
 ### Admin
 - Email: `admin@tentorkeun.id`
-- Password: `admin123`
+- Password: nilai SEED_ADMIN_PASSWORD saat npm run db:setup
 - Akses: Kelola tentor, booking, users
 
 ### Student
 - Email: `student@example.com`
-- Password: `student123`
+- Password: nilai SEED_STUDENT_PASSWORD
 - Akses: Cari tentor, booking, lihat laporan
 
 ### Tutor
 - Email: `dina.maharani@tentorkeun.id` (atau tentor lain)
-- Password: `tutor123`
+- Password: nilai SEED_TUTOR_PASSWORD
 - Akses: Jadwal, input sesi, buat laporan
 
 ## Fitur Utama

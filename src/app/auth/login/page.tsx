@@ -93,15 +93,6 @@ export default function LoginPage() {
                 {loading ? "Masuk..." : "Masuk"}
               </button>
             </form>
-
-            <div className="mt-6 pt-6 border-t border-line">
-              <p className="text-xs text-muted text-center">
-                Demo credentials:<br />
-                Admin: admin@tentorkeun.id / admin123<br />
-                Student: student@example.com / student123<br />
-                Tutor: dina.maharani@tentorkeun.id / tutor123
-              </p>
-            </div>
           </div>
         </div>
       </Container>
