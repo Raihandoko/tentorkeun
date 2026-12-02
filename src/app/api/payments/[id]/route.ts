@@ -15,7 +15,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const { id } = await params;
     const body = (await req.json().catch(() => ({}))) as { action?: string; bukti?: string };
 
-    const pay = db
+    const pay = await db
       .prepare(
         "SELECT p.*, b.student_id, b.mapel FROM payments p JOIN bookings b ON p.booking_id = b.id WHERE p.id = ?",
       )
@@ -26,8 +26,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (pay.status !== "refund_pending") {
         return NextResponse.json({ error: `Pembayaran berstatus "${pay.status}", bukan menunggu refund` }, { status: 409 });
       }
-      db.prepare("UPDATE payments SET status = 'refunded' WHERE id = ? AND status = 'refund_pending'").run(id);
-      notify(pay.student_id, "Refund diproses", `Pembayaran sesi ${pay.mapel} sudah dikembalikan.`, "/student/bookings");
+      await db.prepare("UPDATE payments SET status = 'refunded' WHERE id = ? AND status = 'refund_pending'").run(id);
+      await notify(pay.student_id, "Refund diproses", `Pembayaran sesi ${pay.mapel} sudah dikembalikan.`, "/student/bookings");
       return NextResponse.json({ ok: true });
     }
     if (pay.status !== "pending") {
@@ -42,8 +42,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (bukti.length < 3) {
         return NextResponse.json({ error: "Isi nama pengirim atau nomor referensi transfer" }, { status: 400 });
       }
-      db.prepare("UPDATE payments SET bukti = ? WHERE id = ? AND status = 'pending'").run(bukti, id);
-      notifyAdmins("Bukti pembayaran masuk", `${session.user.name ?? "Siswa"} melaporkan transfer (${pay.mapel}).`, "/admin/bookings");
+      await db.prepare("UPDATE payments SET bukti = ? WHERE id = ? AND status = 'pending'").run(bukti, id);
+      await notifyAdmins("Bukti pembayaran masuk", `${session.user.name ?? "Siswa"} melaporkan transfer (${pay.mapel}).`, "/admin/bookings");
       return NextResponse.json({ ok: true });
     }
 
@@ -53,18 +53,18 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
 
     const paid = body.action === "confirm";
-    db.prepare("UPDATE payments SET status = ?, paid_at = ? WHERE id = ? AND status = 'pending'").run(
+    await db.prepare("UPDATE payments SET status = ?, paid_at = ? WHERE id = ? AND status = 'pending'").run(
       paid ? "paid" : "failed",
       paid ? new Date().toISOString() : null,
       id,
     );
-    notify(
+    await notify(
       pay.student_id,
       paid ? "Pembayaran dikonfirmasi" : "Pembayaran ditolak",
       paid ? `Pembayaran sesi ${pay.mapel} sudah diterima.` : `Pembayaran sesi ${pay.mapel} ditolak admin. Hubungi admin untuk bantuan.`,
       "/student/bookings",
     );
-    return NextResponse.json(db.prepare("SELECT * FROM payments WHERE id = ?").get(id));
+    return NextResponse.json(await db.prepare("SELECT * FROM payments WHERE id = ?").get(id));
   } catch (error) {
     console.error("[payment update]", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });

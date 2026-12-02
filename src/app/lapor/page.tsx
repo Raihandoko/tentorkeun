@@ -17,7 +17,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   const { sessionId } = await searchParams;
   let defaults: { catatan: string; mapel: string; jenjang: string; namaSiswa: string; namaTentor: string } | undefined;
   if (sessionId) {
-    const row = db.prepare(`
+    const row = await db.prepare(`
       SELECT s.catatan, b.mapel, b.jenjang, u.name AS siswa, t.nama AS tentor, t.user_id AS tutor_user
       FROM sessions s
       JOIN bookings b ON s.booking_id = b.id

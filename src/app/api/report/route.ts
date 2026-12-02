@@ -38,26 +38,26 @@ export async function POST(req: Request) {
     // Jika terkait sesi milik tentor ini, simpan ke tabel reports (satu laporan per sesi).
     let reportId: string | null = null;
     if (body.sessionId) {
-      const sess = db.prepare(
+      const sess = await db.prepare(
         "SELECT s.id FROM sessions s JOIN tutors t ON s.tutor_id = t.id WHERE s.id = ? AND (t.user_id = ? OR ? = 'admin')",
       ).get(body.sessionId, session.user.id, session.user.role);
       if (!sess) return NextResponse.json({ error: "Sesi tidak ditemukan" }, { status: 404 });
-      const old = db.prepare("SELECT id FROM reports WHERE session_id = ?").get(body.sessionId) as { id: string } | undefined;
+      const old = await db.prepare("SELECT id FROM reports WHERE session_id = ?").get(body.sessionId) as { id: string } | undefined;
       reportId = old?.id ?? `rp${Date.now()}`;
       const vals = [
         result.judul, result.ringkasan, JSON.stringify(result.capaian), JSON.stringify(result.perluPerhatian),
         JSON.stringify(result.materiDibahas), JSON.stringify(result.rekomendasi), result.penilaian, result.tren,
       ];
       if (old) {
-        db.prepare(
+        await db.prepare(
           "UPDATE reports SET judul=?, ringkasan=?, capaian=?, perlu_perhatian=?, materi_dibahas=?, rekomendasi=?, penilaian=?, tren=? WHERE id=?",
         ).run(...vals, reportId);
       } else {
-        db.prepare(
+        await db.prepare(
           "INSERT INTO reports (id, session_id, judul, ringkasan, capaian, perlu_perhatian, materi_dibahas, rekomendasi, penilaian, tren, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
         ).run(reportId, body.sessionId, ...vals, new Date().toISOString());
-        const stu = db.prepare("SELECT student_id FROM sessions WHERE id = ?").get(body.sessionId) as { student_id: string } | undefined;
-        notify(stu?.student_id, "Laporan perkembangan baru", result.judul, "/student/reports");
+        const stu = await db.prepare("SELECT student_id FROM sessions WHERE id = ?").get(body.sessionId) as { student_id: string } | undefined;
+        await notify(stu?.student_id, "Laporan perkembangan baru", result.judul, "/student/reports");
       }
     }
     return NextResponse.json({ ...result, saved: !!reportId });

@@ -15,7 +15,7 @@ export default async function NotificationsPage() {
   const session = await auth();
   if (!session) redirect("/auth/login?callbackUrl=/notifikasi");
 
-  const items = db
+  const items = await db
     .prepare("SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 50")
     .all(session.user.id) as N[];
 

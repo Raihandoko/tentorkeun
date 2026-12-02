@@ -17,7 +17,7 @@ export default async function StudentReportsPage() {
   const session = await auth();
   if (!session || session.user.role !== "student") redirect("/");
 
-  const reports = db.prepare(`
+  const reports = await db.prepare(`
     SELECT r.*, s.tutor_id, t.nama as tutor_nama
     FROM reports r
     LEFT JOIN sessions s ON r.session_id = s.id

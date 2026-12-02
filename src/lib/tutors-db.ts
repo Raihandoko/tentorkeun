@@ -34,11 +34,11 @@ export function rowToTutor(t: Row): Tutor {
   };
 }
 
-export function getApprovedTutor(id: string): Tutor | null {
-  const row = db.prepare("SELECT * FROM tutors WHERE id = ? AND status = 'approved'").get(id);
+export async function getApprovedTutor(id: string): Promise<Tutor | null> {
+  const row = await db.prepare("SELECT * FROM tutors WHERE id = ? AND status = 'approved'").get(id);
   return row ? rowToTutor(row) : null;
 }
 
-export function getApprovedTutors(): Tutor[] {
-  return (db.prepare("SELECT * FROM tutors WHERE status = 'approved'").all() as Row[]).map(rowToTutor);
+export async function getApprovedTutors(): Promise<Tutor[]> {
+  return ((await db.prepare("SELECT * FROM tutors WHERE status = 'approved'").all()) as Row[]).map(rowToTutor);
 }

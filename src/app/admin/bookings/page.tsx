@@ -11,9 +11,9 @@ export default async function AdminBookingsPage() {
   const session = await auth();
   if (!session || session.user.role !== "admin") redirect("/");
 
-  expireStaleBookings();
+  await expireStaleBookings();
 
-  const bookings = db.prepare(`
+  const bookings = await db.prepare(`
     SELECT b.*, 
            s.name as student_name,
            t.nama as tutor_nama,

@@ -15,17 +15,17 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const tutor = getApprovedTutor(id);
+  const tutor = await getApprovedTutor(id);
   if (!tutor) return { title: "Tentor tidak ditemukan" };
   return { title: `${tutor.nama}, tentor ${tutor.mapel[0]}` };
 }
 
 export default async function TutorDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const tutor = getApprovedTutor(id);
+  const tutor = await getApprovedTutor(id);
   if (!tutor) notFound();
 
-  const reviews = db
+  const reviews = await db
     .prepare(
       `SELECT r.id, r.rating, r.komentar, u.name AS nama FROM reviews r
        JOIN users u ON r.student_id = u.id WHERE r.tutor_id = ? ORDER BY r.created_at DESC LIMIT 10`,
@@ -37,10 +37,10 @@ export default async function TutorDetailPage({ params }: { params: Promise<{ id
   let canReview = false;
   let myRating: number | null = null;
   if (isStudent && session) {
-    const done = db
+    const done = await db
       .prepare("SELECT 1 FROM bookings WHERE tutor_id = ? AND student_id = ? AND status = 'completed' LIMIT 1")
       .get(tutor.id, session.user.id);
-    const mine = db
+    const mine = await db
       .prepare("SELECT rating FROM reviews WHERE tutor_id = ? AND student_id = ?")
       .get(tutor.id, session.user.id) as { rating: number } | undefined;
     myRating = mine?.rating ?? null;

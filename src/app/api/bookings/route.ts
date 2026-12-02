@@ -30,25 +30,25 @@ export async function POST(req: Request) {
 
     // Tentor harus ada dan sudah disetujui; harga dihitung di server dari data tentor,
     // bukan dari nilai kiriman klien.
-    const tutor = db.prepare("SELECT * FROM tutors WHERE id = ? AND status = ?").get(tutorId, "approved") as Row;
+    const tutor = await db.prepare("SELECT * FROM tutors WHERE id = ? AND status = ?").get(tutorId, "approved") as Row;
     if (!tutor) {
       return NextResponse.json({ error: "Tentor tidak tersedia" }, { status: 404 });
     }
     const harga = Math.round((tutor.harga_per_sesi * durasiMenit) / 60);
 
     // Tolak jika tentor sudah punya sesi terkonfirmasi di jam itu, atau siswa sudah punya booking bentrok.
-    if (findOverlap({ field: "tutor_id", value: tutorId, startISO: jadwal.toISOString(), durasiMenit: durasiMenit, statuses: ["confirmed"] })) {
+    if (await findOverlap({ field: "tutor_id", value: tutorId, startISO: jadwal.toISOString(), durasiMenit: durasiMenit, statuses: ["confirmed"] })) {
       return NextResponse.json({ error: "Tentor sudah terjadwal pada waktu tersebut. Pilih jam lain." }, { status: 409 });
     }
-    if (findOverlap({ field: "student_id", value: session.user.id, startISO: jadwal.toISOString(), durasiMenit: durasiMenit, statuses: ["pending", "confirmed"] })) {
+    if (await findOverlap({ field: "student_id", value: session.user.id, startISO: jadwal.toISOString(), durasiMenit: durasiMenit, statuses: ["pending", "confirmed"] })) {
       return NextResponse.json({ error: "Kamu sudah punya booking di waktu yang bertabrakan." }, { status: 409 });
     }
 
     const bookingId = `b${Date.now()}`;
     const paymentId = `p${Date.now()}`;
 
-    db.transaction(() => {
-      db.prepare(`
+    await db.transaction(async (tx) => {
+      await tx.prepare(`
       INSERT INTO bookings (id, student_id, tutor_id, mapel, jenjang, session_type, tanggal, durasi, harga, kebutuhan, status, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
@@ -66,15 +66,15 @@ export async function POST(req: Request) {
         new Date().toISOString()
       );
 
-      db.prepare(`
+      await tx.prepare(`
       INSERT INTO payments (id, booking_id, amount, method, status, created_at)
       VALUES (?, ?, ?, ?, ?, ?)
     `).run(paymentId, bookingId, harga, "transfer", "pending", new Date().toISOString());
-    })();
+    });
 
-    notify(tutorUserId(tutorId), "Permintaan booking baru", `${session.user.name ?? "Siswa"} meminta sesi ${mapel}.`, "/tutor/bookings");
+    await notify(await tutorUserId(tutorId), "Permintaan booking baru", `${session.user.name ?? "Siswa"} meminta sesi ${mapel}.`, "/tutor/bookings");
 
-    const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(bookingId);
+    const booking = await db.prepare("SELECT * FROM bookings WHERE id = ?").get(bookingId);
 
     return NextResponse.json(booking);
   } catch (error) {
@@ -92,11 +92,11 @@ export async function GET() {
 
     let bookings: unknown[];
     if (session.user.role === "student") {
-      bookings = db.prepare(`
+      bookings = await db.prepare(`
         SELECT b.*, 
-               u.name as studentNama, u.email as studentEmail,
-               t.nama as tutorNama, t.gelar as tutorGelar,
-               p.amount as paymentAmount, p.status as paymentStatus
+               u.name as "studentNama", u.email as "studentEmail",
+               t.nama as "tutorNama", t.gelar as "tutorGelar",
+               p.amount as "paymentAmount", p.status as "paymentStatus"
         FROM bookings b
         LEFT JOIN users u ON b.student_id = u.id
         LEFT JOIN tutors t ON b.tutor_id = t.id
@@ -105,13 +105,13 @@ export async function GET() {
         ORDER BY b.created_at DESC
       `).all(session.user.id);
     } else if (session.user.role === "tutor") {
-      const tutor = db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as Row;
+      const tutor = await db.prepare("SELECT * FROM tutors WHERE user_id = ?").get(session.user.id) as Row;
       if (tutor) {
-        bookings = db.prepare(`
+        bookings = await db.prepare(`
           SELECT b.*, 
-                 u.name as studentNama, u.email as studentEmail,
-                 t.nama as tutorNama, t.gelar as tutorGelar,
-                 p.amount as paymentAmount, p.status as paymentStatus
+                 u.name as "studentNama", u.email as "studentEmail",
+                 t.nama as "tutorNama", t.gelar as "tutorGelar",
+                 p.amount as "paymentAmount", p.status as "paymentStatus"
           FROM bookings b
           LEFT JOIN users u ON b.student_id = u.id
           LEFT JOIN tutors t ON b.tutor_id = t.id
@@ -123,11 +123,11 @@ export async function GET() {
         bookings = [];
       }
     } else {
-      bookings = db.prepare(`
+      bookings = await db.prepare(`
         SELECT b.*, 
-               u.name as studentNama, u.email as studentEmail,
-               t.nama as tutorNama, t.gelar as tutorGelar,
-               p.amount as paymentAmount, p.status as paymentStatus
+               u.name as "studentNama", u.email as "studentEmail",
+               t.nama as "tutorNama", t.gelar as "tutorGelar",
+               p.amount as "paymentAmount", p.status as "paymentStatus"
         FROM bookings b
         LEFT JOIN users u ON b.student_id = u.id
         LEFT JOIN tutors t ON b.tutor_id = t.id

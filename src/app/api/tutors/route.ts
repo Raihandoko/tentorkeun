@@ -15,7 +15,7 @@ export async function GET(req: Request) {
     const abk = url.searchParams.get("abk") === "1";
     const sesi = url.searchParams.get("sesi") as SessionType | null;
 
-    const tutors = db.prepare("SELECT * FROM tutors WHERE status = ?").all("approved") as Row[];
+    const tutors = await db.prepare("SELECT * FROM tutors WHERE status = ?").all("approved") as Row[];
 
     const hasil = tutors
       .map((t) => ({
